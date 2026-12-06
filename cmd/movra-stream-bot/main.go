@@ -101,6 +101,11 @@ func main() {
 	}
 }
 
+func printVersion() {
+	fmt.Printf("movra-stream-bot %s (commit=%s built=%s go=%s %s/%s)\n",
+		buildVersion, buildCommit, buildDate, runtime.Version(), runtime.GOOS, runtime.GOARCH)
+}
+
 func loadConfigOrExit(envPath string, log *slog.Logger) (config.Config, error) {
 	if envPath != "" {
 		if insecure, mode, err := config.CheckEnvFilePermissions(envPath); err == nil && insecure {
@@ -113,9 +118,4 @@ func loadConfigOrExit(envPath string, log *slog.Logger) (config.Config, error) {
 		return config.Config{}, err
 	}
 	return cfg, nil
-}
-
-func printVersion() {
-	fmt.Printf("movra-stream-bot %s (commit=%s built=%s go=%s %s/%s)\n",
-		buildVersion, buildCommit, buildDate, runtime.Version(), runtime.GOOS, runtime.GOARCH)
 }
