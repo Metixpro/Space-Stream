@@ -1,0 +1,78 @@
+# Movra Stream Bot — Iran Edge Cache Proxy (Nginx slice 1m)
+# Use this on one or more high-bandwidth Iran VPS / Edge nodes in front of your
+# foreign Origin server to serve thousands of concurrent viewers without VPN.
+#
+# Prerequisites inside the management bot:
+#   1. Settings -> Stream Domain  => set to https://dl.example.ir
+#   2. Settings -> Edge / CDN Cache => enable (e.g. 3600s / 6h) so the Origin emits
+#      Cache-Control: public, max-age=..., s-maxage=... (clamped to link expiry).
+#
+# Ensure cache directory exists before reloading Nginx:
+#   sudo mkdir -p /var/cache/nginx/movra && sudo chown www-data:www-data /var/cache/nginx/movra
+
+proxy_cache_path /var/cache/nginx/movra
+    levels=1:2
+    keys_zone=movra_chunks:256m
+    max_size=200g
+    inactive=12h
+    use_temp_path=off;
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name dl.example.ir;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name dl.example.ir;
+
+    # Point to your TLS certs (certbot / acme.sh / Let's Encrypt):
+    ssl_certificate     /etc/letsencrypt/live/dl.example.ir/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/dl.example.ir/privkey.pem;
+
+    location ^~ /stream/ {
+        # Replace with your Origin server address (https://origin.example.com or IP:port)
+        proxy_pass https://ORIGIN_HOST_OR_IP;
+        proxy_ssl_server_name on;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host ORIGIN_DOMAIN;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        # Cache video in uniform 1 MiB slices so byte-range seeks and thousands of
+        # concurrent players share a single Origin fetch per 1 MiB chunk.
+        slice 1m;
+        proxy_cache movra_chunks;
+        proxy_cache_key "$uri$slice_range";
+        proxy_set_header Range $slice_range;
+
+        proxy_cache_lock on;
+        proxy_cache_lock_timeout 15s;
+        proxy_cache_valid 200 206 1h;
+        proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
+
+        # Always revalidate expired/revoked links with Origin if needed, or honor Origin Cache-Control.
+        proxy_ignore_headers Set-Cookie;
+
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+        sendfile on;
+        tcp_nopush on;
+        tcp_nodelay on;
+    }
+
+    location = /healthz {
+        proxy_pass https://ORIGIN_HOST_OR_IP;
+        proxy_ssl_server_name on;
+        proxy_set_header Host ORIGIN_DOMAIN;
+    }
+
+    location / {
+        return 404;
+    }
+}

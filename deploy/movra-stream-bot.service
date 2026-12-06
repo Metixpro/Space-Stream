@@ -1,0 +1,30 @@
+[Unit]
+Description=Movra Stream Bot (Private Telegram Video HTTPS Streamer)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=movra-stream
+Group=movra-stream
+WorkingDirectory=/var/lib/movra-stream-bot
+EnvironmentFile=/etc/movra-stream-bot/config.env
+ExecStart=/usr/local/bin/movra-stream-bot -env /etc/movra-stream-bot/config.env serve
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=15s
+LimitNOFILE=65535
+TasksMax=65535
+
+# Security hardening
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/movra-stream-bot
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+
+[Install]
+WantedBy=multi-user.target

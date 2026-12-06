@@ -1,0 +1,25 @@
+Movra Stream Bot
+Licensed under the GNU General Public License v3.0 (see LICENSE).
+
+Upstream Attribution & Modification Notice (GPL-3.0 Section 5a):
+This software is a derivative work based on jellyfin-telegram:
+  Repository : https://github.com/Aryan-mor/jellyfin-telegram
+  Base tag   : v1.0.7-nightly.07
+  Base commit: c04809439ce45d9cc8ff99397558bd55f6bdf8e0
+
+Date of modification: 2026-12-06
+
+Summary of changes for Movra Stream Bot:
+- Retained and hardened the MTProto file block reader (internal/tgpool),
+  size-capped 1 MiB LRU disk cache (internal/blockstore), and HTTP Range
+  streaming engine (internal/gateway).
+- Added reference-counted cancellation so in-flight Telegram reads and
+  sequential read-ahead stop immediately when all players disconnect.
+- Removed Jellyfin, Seerr, React web panel, setup wizard, .strm library
+  generation, channel scanning/indexing, external search, public mirroring,
+  and auto-add features from source code, configuration, installers, and docs.
+- Replaced shared gateway tokens with independent cryptographically random
+  per-file stream link IDs stored in SQLite with four expiry modes (1h, 2h,
+  custom, and true SQL NULL no-expiry) and per-link revocation.
+- Added a private-chat-only, numeric-ID-restricted bilingual (FA/EN) Telegram
+  management bot and one-time local CLI secret setup (`movra-stream-bot init`).

@@ -1,0 +1,39 @@
+# Movra Stream Bot — Iran Relay (Caddy Unbuffered Reverse Proxy)
+#
+# Use this Caddyfile on a domestic (Iran) VPS that sits in front of your foreign
+# Movra Stream Bot server so users in Iran can stream in VLC / MX Player without VPN
+# (as long as the Iran datacenter retains connectivity to the origin server).
+#
+# Setup:
+#   1. Replace `dl.example.ir` with your Iran server's domain (DNS A record -> Iran VPS IP).
+#   2. Replace `ORIGIN_HTTPS_OR_IP` with your foreign Movra server origin
+#      (e.g. https://origin.example.com or http://203.0.113.10:8098 if firewalled to Iran IP).
+#   3. Reload Caddy on the Iran server:
+#        sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
+#   4. Inside the Telegram management bot, open:
+#        تنظیمات -> دامنه پخش -> تغییر آدرس
+#      and enter `https://dl.example.ir` (takes effect immediately; no restart needed).
+
+dl.example.ir {
+	# Stream video chunks immediately without buffering the whole response in RAM/disk.
+	handle /stream/* {
+		reverse_proxy https://origin.example.com {
+			flush_interval -1
+			header_up Host origin.example.com
+			transport http {
+				read_timeout 0
+				write_timeout 0
+			}
+		}
+	}
+
+	handle /healthz {
+		reverse_proxy https://origin.example.com {
+			header_up Host origin.example.com
+		}
+	}
+
+	handle {
+		respond 404
+	}
+}

@@ -1,0 +1,24 @@
+# Secrets, configs, and runtime state
+.env
+*.env
+!.env.example
+/data/
+/sessions/
+*.db
+*.db-shm
+*.db-wal
+
+# Build outputs
+/movra-stream-bot
+/bin/
+/dist/
+/relay-data/
+*.prev
+
+# Local tools & OS files
+.claude/
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
