@@ -34,6 +34,12 @@ type Options struct {
 	Controls           *RuntimeControls
 	RelaySharedSecret  string
 	RelayRequireSecret bool
+	Store              *store.Store
+	Uploader           MediaUploader
+	DefaultChannelID   int64
+	PublicBaseURL      string
+	APIPrefix          string
+	AllowPrivateFetch  bool
 	Now                func() time.Time
 }
 
@@ -51,6 +57,11 @@ func Handler(e *Engine, links LinkResolver, o Options, log *slog.Logger) http.Ha
 	if controls == nil {
 		controls = NewRuntimeControls(o.Readahead, 0, 0)
 	}
+	if o.Store == nil {
+		if st, ok := links.(*store.Store); ok {
+			o.Store = st
+		}
+	}
 	s := &server{engine: e, links: links, opts: o, controls: controls, log: log}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.health)
@@ -64,7 +75,13 @@ func Handler(e *Engine, links LinkResolver, o Options, log *slog.Logger) http.Ha
 		mux.HandleFunc("GET "+base+"/healthz", s.health)
 		mux.HandleFunc("GET "+base+"/stream/{token}", s.stream)
 	}
-	return mux
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if sub, ok := s.matchAPIRoute(r); ok {
+			s.serveAPI(w, r, sub)
+			return
+		}
+		mux.ServeHTTP(w, r)
+	})
 }
 
 type server struct {

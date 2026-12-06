@@ -109,6 +109,10 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		Controls:           controls,
 		RelaySharedSecret:  cfg.RelaySharedSecret,
 		RelayRequireSecret: cfg.RelayRequireSecret,
+		Store:              st,
+		Uploader:           pool,
+		DefaultChannelID:   cfg.InitialChannelID,
+		PublicBaseURL:      cfg.PublicBaseURL,
 	}, log)
 
 	// No WriteTimeout: video streaming responses remain open for the duration of playback.

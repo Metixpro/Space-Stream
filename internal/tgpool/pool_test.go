@@ -91,6 +91,11 @@ func (f *fakeWorker) checkChannelMessage(ctx context.Context, channelID int64, m
 	return "Private Channel", media.Message{ID: msgID, ChannelID: channelID, Exists: true}, nil
 }
 
+func (f *fakeWorker) uploadVideo(_ context.Context, channelID int64, _, fileName, mime, caption string) (media.File, error) {
+	f.calls.Add(1)
+	return media.File{ChannelID: channelID, MessageID: 1, DocID: 1, Size: 1024, MIME: mime, FileName: fileName, Caption: caption}, nil
+}
+
 func (f *fakeWorker) invalidate(int64, int) { f.invalidated.Add(1) }
 
 func full(_ context.Context, _ int64, _ int64, limit int) ([]byte, error) {

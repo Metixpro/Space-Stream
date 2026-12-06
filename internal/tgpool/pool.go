@@ -102,6 +102,7 @@ type worker interface {
 	status() BotStatus
 	getBlock(ctx context.Context, channelID int64, messageID int, docID, offset int64, limit int) ([]byte, error)
 	inspectMessage(ctx context.Context, channelID int64, messageID int) (media.Message, error)
+	uploadVideo(ctx context.Context, channelID int64, filePath, fileName, mime, caption string) (media.File, error)
 	checkChannel(ctx context.Context, channelID int64) (string, error)
 	checkChannelMessage(ctx context.Context, channelID int64, messageID int) (title string, msg media.Message, err error)
 	invalidate(channelID int64, messageID int)

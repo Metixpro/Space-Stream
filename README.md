@@ -1,12 +1,13 @@
-# Movra Stream
+# Movra Stream (`v2.1.0`)
 
-> **Ultra-low-latency Telegram MTProto streaming gateway & edge caching relay in pure Go (`CGO_ENABLED=0`), complete with an interactive TrueColor TUI installer, zero-downtime GitHub auto-updater, automatic rollback, and full Telegram management console.**
+> **Ultra-low-latency Telegram MTProto streaming gateway, automated ingestion REST API, & Iran edge caching relay in pure Go (`CGO_ENABLED=0`), complete with an interactive TrueColor TUI installer, zero-downtime GitHub auto-updater, automatic rollback, and bilingual Telegram management console (`FA` / `EN`).**
 
+[![Version](https://img.shields.io/badge/Release-v2.1.0-10B981?style=flat-square)](docs/API.md)
 [![Go](https://img.shields.io/badge/Go-1.26+-00ADD8?style=flat-square&logo=go)](https://go.dev/)
 [![Platform](https://img.shields.io/badge/Target-Debian%2012%2F13%20%7C%20Ubuntu%2024.04-A81D33?style=flat-square)](https://www.debian.org/)
 [![License](https://img.shields.io/badge/License-GPL--3.0-blue.svg?style=flat-square)](LICENSE)
 
-Movra Stream turns any private Telegram channel into a rock-solid, seekable HTTPS streaming origin for **VLC**, **MX Player**, **mpv**, and **ExoPlayer**, with an optional **Iran Edge Caching Relay** architecture that offloads domestic bandwidth and survives cross-border jitter without requiring Telegram credentials on edge nodes.
+Movra Stream turns any private Telegram channel into a rock-solid, seekable HTTPS streaming origin for **VLC**, **MX Player**, **mpv**, and **ExoPlayer**—now featuring a full **Automation REST API** (`/api/v1`) and **Telegram API Key Manager** (`/api`) so external scripts, CMS panels, and encoders can upload videos or ingest remote URLs automatically without manual admin intervention.
 
 ---
 
@@ -14,21 +15,58 @@ Movra Stream turns any private Telegram channel into a rock-solid, seekable HTTP
 
 ```mermaid
 flowchart LR
-    TG[(Private Telegram Channel)] -->|MTProto Pool / AES-256 Tokens| ORIGIN[Origin Server\nserve]
-    ORIGIN -->|L1 RAM + L2 Disk 512 KiB LRU| EDGE1[Edge Caching Relay #1\nrelay]
-    ORIGIN -->|L1 RAM + L2 Disk 512 KiB LRU| EDGE2[Edge Caching Relay #2\nrelay]
+    CMS[Automation Script / CMS] -->|POST /api/v1/upload & /upload-url\nBearer mvk_...| ORIGIN
+    TG[(Private Telegram Channel)] <-->|MTProto Pool / AES-256 Tokens| ORIGIN[Origin Server\nserve]
+    ORIGIN -->|L1 RAM + L2 Disk 1 MiB LRU| EDGE1[Edge Caching Relay #1\nrelay]
+    ORIGIN -->|L1 RAM + L2 Disk 1 MiB LRU| EDGE2[Edge Caching Relay #2\nrelay]
     EDGE1 -->|HTTP 206 Seekable Stream| PLAYER[VLC / MX Player / Clients]
     EDGE2 -->|Round-Robin / Failover| PLAYER
-    ORIGIN -.->|Management Bot EN/FA| ADMIN((Authorized Admin))
+    ORIGIN -.->|Management Bot EN/FA\n/api • /bots • /cache • /relays| ADMIN((Authorized Admin))
 ```
 
-### What Makes Movra Stream Different
+### What's New in `v2.1.0`
 
-- **Zero-Copy 2-Tier Hybrid Cache (`internal/blockstore`)**: Aligned 512 KiB block engine combining an ultra-fast in-memory LRU (`RAM_CACHE_MB`) and persistent disk LRU (`CACHE_MAX_MB`), backed by singleflight request coalescing and adaptive sliding-window readahead (`READAHEAD_BLOCKS`). Scrubbing or seeking in a multi-gigabyte 4K MKV responds almost instantaneously without downloading the entire file upfront.
-- **Dynamic Multi-Bot MTProto Pool (`internal/tgpool`)**: Register a primary management bot plus one or more dedicated stream bots, then add/remove stream tokens dynamically inside Telegram via `/bots` with `AES-256-GCM` encryption in SQLite (`internal/store`) and hot-configurable concurrency.
-- **Native Edge Caching Relay (`internal/relay`, `relay` subcommand)**: Deploy lightweight caching relays with a single flag (`--relay`). Relays require **zero Telegram API credentials or bot sessions**, cache hot byte ranges locally in L1 RAM + L2 disk, authenticate to Origin via `RELAY_SHARED_SECRET` when configured, and integrate into Telegram `/relays` fleet distribution (Round-Robin or Primary failover).
-- **Interactive TrueColor TUI Control Matrix (`install.sh`, `movra-ctl`)**: Zero-dependency Bash TUI with system telemetry, arrow-key navigation, Braille progress spinners, DNS verification, automated **Caddy** / **Nginx + Certbot** HTTPS setup, and UFW port management.
-- **GitHub Self-Updater with Auto-Rollback (`update.sh`, `movra-update`)**: Pulls commits directly from GitHub (supporting private repos via `0600` PAT or SSH), compiles a static binary stamped with version/commit metadata, stores a `.prev` backup, hot-restarts all active `movra-stream*` services, probes `/healthz`, and **automatically rolls back** to `.prev` if any service fails health verification.
+- **Automation REST API (`internal/gateway/api.go`, `internal/tgpool/upload.go`)** — See full **[Read-Docs API Reference (`docs/API.md`)](docs/API.md)**:
+  - `POST /api/v1/upload`: Direct `multipart/form-data` video upload straight into your private Telegram channel via MTProto, returning an instant seekable HTTPS stream link.
+  - `POST /api/v1/upload-url`: Automated remote URL ingestion (movies, multi-quality series episodes, or hardsubbed Persian releases) with streaming quota enforcement and automatic temp-file cleanup.
+  - `POST /api/v1/links`, `GET /api/v1/links`, `DELETE /api/v1/links/{id}`, and `GET /api/v1/usage`: Programmatic link generation, listing, revocation, and real-time quota inspection.
+- **Telegram API Keys & Quota Console (`/api`, `internal/bot/apikeys_ui.go`, `internal/store/apikeys.go`)**:
+  - **Create & Reveal API Keys**: Generates `mvk_...` credentials stored hashed (`SHA-256`) + encrypted (`AES-256-GCM`) in SQLite.
+  - **Live Endpoint Switching**: Change the API base domain or route prefix (`/api/v1`) directly inside Telegram without restarting the service.
+  - **Ban & Temporary Freeze**: Permanently **Ban** (`403`) or temporarily **Freeze** (`423`, e.g. `1h`, `6h`, `24h`, `7d`, or custom duration) any API key with one tap.
+  - **Multi-Window Quotas (`Daily` / `Weekly` / `Monthly`)**: Set granular limits per key on **Requests (`Rebs`)**, **Uploaded Files** (e.g. `1` file), and **Storage Space** (e.g. `1GB`), plus live usage breakdown in both Persian and English.
+
+### Core Platform Capabilities
+
+- **Zero-Copy 2-Tier Hybrid Cache (`internal/blockstore`)**: Aligned 1 MiB block engine combining an ultra-fast in-memory LRU (`RAM_CACHE_MB`) and persistent disk LRU (`CACHE_MAX_MB`), backed by singleflight request coalescing and adaptive sliding-window readahead (`READAHEAD_BLOCKS`).
+- **Dynamic Multi-Bot MTProto Pool (`internal/tgpool`)**: Register a primary management bot plus dedicated stream bots, hot-add/remove tokens inside Telegram via `/bots` with `AES-256-GCM` encryption, and tune per-bot concurrency live.
+- **Native Edge Caching Relay (`internal/relay`, `relay` subcommand)**: Lightweight caching relays with `--relay` requiring **zero Telegram credentials**, caching hot byte ranges locally in L1 RAM + L2 disk, authenticating to Origin via `RELAY_SHARED_SECRET`, and integrating into Telegram `/relays` Round-Robin fleet distribution.
+- **Interactive TrueColor TUI & Self-Updater (`install.sh`, `update.sh`)**: Zero-dependency Bash TUI (`movra-ctl`) with automated **Caddy** / **Nginx + Certbot** HTTPS setup, UFW rules, and GitHub auto-updater (`movra-update`) with `/healthz` verification and automatic `.prev` rollback.
+
+---
+
+## Quick API Usage Examples
+
+> Full endpoint documentation, error codes, and Python examples are available in **[`docs/API.md`](docs/API.md)**.
+
+```bash
+# 1. Upload a local video file directly to your private channel & get a stream URL
+curl -X POST "https://stream.example.com/api/v1/upload" \
+  -H "Authorization: Bearer mvk_YOUR_API_KEY" \
+  -F "file=@Breaking.Bad.S01E01.1080p.mkv" \
+  -F "caption=Breaking Bad S01E01 - 1080p" \
+  -F "expiry=never"
+
+# 2. Auto-ingest a remote file URL (e.g., movie with Persian subtitles)
+curl -X POST "https://stream.example.com/api/v1/upload-url" \
+  -H "Authorization: Bearer mvk_YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"url": "https://source.example/Movie.PersianSub.mp4", "expiry": "never"}'
+
+# 3. Check remaining daily / weekly / monthly quotas
+curl -H "Authorization: Bearer mvk_YOUR_API_KEY" \
+  "https://stream.example.com/api/v1/usage"
+```
 
 ---
 
@@ -92,6 +130,7 @@ Send `/start` inside your private chat with the management bot (accessible stric
 | Command | Description |
 | :--- | :--- |
 | `/start` | Open interactive control dashboard with inline navigation buttons |
+| `/api` | Create/manage API keys, change API endpoint, view usage, ban/freeze keys & set daily/weekly/monthly limits |
 | `/link` | Generate a direct player link from a video file or channel post link |
 | `/links` | Browse, inspect, and revoke previously generated stream links |
 | `/bots` | Add/remove extra MTProto stream bot tokens live and tune `STREAM_BOT_CONCURRENCY` |
@@ -105,33 +144,26 @@ Send `/start` inside your private chat with the management bot (accessible stric
 
 ---
 
-## CLI Quick Reference (`movra-stream-bot`)
+## Documentation & Deployment Templates
 
-```text
-movra-stream-bot [-env FILE] [-v] [-version] <command> [options]
-
-Commands:
-  serve    Run the Origin HTTP streaming gateway and Telegram management bot (default)
-  relay    Run a high-concurrency Edge Caching Relay server (no Telegram credentials needed)
-  init     One-time local CLI setup to write a restricted (0600) config file
-  check    Verify config, management bot, and MTProto stream bots, then exit
-  version  Print build version, commit, date, and Go runtime details
-```
-
-See [`.env.example`](.env.example), [`deploy/Caddyfile.example`](deploy/Caddyfile.example), [`deploy/Caddyfile.iran-relay.example`](deploy/Caddyfile.iran-relay.example), [`deploy/nginx.iran-edge-cache.conf.example`](deploy/nginx.iran-edge-cache.conf.example), and [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) for manual deployments and reverse-proxy templates.
+- **[`docs/API.md`](docs/API.md)** — Complete REST API documentation, authentication, endpoints, quotas, and examples
+- **[`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md)** — Diagnostics, HTTP range verification, proxy tuning, and Telegram connectivity
+- **[`.env.example`](.env.example)** — Annotated Origin configuration template
+- **[`deploy/Caddyfile.example`](deploy/Caddyfile.example)** & **[`deploy/Caddyfile.iran-relay.example`](deploy/Caddyfile.iran-relay.example)** — Reverse proxy configurations for Origin (`/stream/*`, `/api/*`) and Iran Edge Relays
+- **[`deploy/nginx.iran-edge-cache.conf.example`](deploy/nginx.iran-edge-cache.conf.example)** — Nginx edge slice caching template
 
 ---
 
 ## Security & Systemd Hardening
 
 - Runtime configs (`/etc/movra-stream-bot/config.env`, `/etc/movra-stream-relay/relay.env`) and GitHub PAT env (`/etc/movra-stream-github.env`) are written atomically with `0600` permissions.
-- Dynamically added stream bot tokens are encrypted at rest inside SQLite using `AES-256-GCM`.
+- Dynamically added stream bot tokens and API keys (`mvk_...`) are hashed (`SHA-256`) and encrypted at rest inside SQLite using `AES-256-GCM`.
+- Remote URL ingestion (`/api/v1/upload-url`) blocks private/loopback SSRF targets by default and enforces remaining byte quotas mid-stream.
 - All systemd units enforce `NoNewPrivileges=yes`, `PrivateTmp=yes`, `ProtectSystem=strict`, `ProtectHome=yes`, `LockPersonality=yes`, `MemoryDenyWriteExecute=yes`, `LimitNOFILE=65535`, and `TasksMax=65535`.
-- Signed/tokenized stream URLs enforce optional capacity limits (`MAX_ACTIVE_STREAMS`), shared relay secrets (`RELAY_SHARED_SECRET`), and strict `ALLOWED_USER_IDS` allowlists.
 
 ---
 
 ## License & Attribution
 
 Licensed under the **GNU General Public License v3.0 (GPL-3.0)** — see [`LICENSE`](LICENSE).
-Derived from [`Aryan-mor/jellyfin-telegram`](https://github.com/Aryan-mor/jellyfin-telegram) and extensively re-engineered for direct Telegram channel streaming, multi-bot pooling, L1/L2 caching, and Edge Relay fleets (see [`NOTICE`](NOTICE)).
+Derived from [`Aryan-mor/jellyfin-telegram`](https://github.com/Aryan-mor/jellyfin-telegram) and extensively re-engineered for direct Telegram channel streaming, multi-bot pooling, L1/L2 caching, Edge Relay fleets, and REST API automation (see [`NOTICE`](NOTICE)).

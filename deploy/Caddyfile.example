@@ -21,6 +21,16 @@ stream.example.com {
 		}
 	}
 
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8098 {
+			flush_interval -1
+			transport http {
+				read_timeout 0
+				write_timeout 0
+			}
+		}
+	}
+
 	handle /healthz {
 		reverse_proxy 127.0.0.1:8098
 	}

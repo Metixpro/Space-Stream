@@ -87,6 +87,38 @@ CREATE TABLE IF NOT EXISTS relays (
 	enabled    INTEGER NOT NULL DEFAULT 1,
 	created_at INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS api_keys (
+	id                 TEXT PRIMARY KEY,
+	name               TEXT NOT NULL,
+	key_prefix         TEXT NOT NULL,
+	key_hash           TEXT NOT NULL UNIQUE,
+	key_enc            TEXT NOT NULL,
+	banned             INTEGER NOT NULL DEFAULT 0,
+	frozen_until       INTEGER,
+	daily_req_limit    INTEGER NOT NULL DEFAULT 0,
+	weekly_req_limit   INTEGER NOT NULL DEFAULT 0,
+	monthly_req_limit  INTEGER NOT NULL DEFAULT 0,
+	daily_file_limit   INTEGER NOT NULL DEFAULT 0,
+	weekly_file_limit  INTEGER NOT NULL DEFAULT 0,
+	monthly_file_limit INTEGER NOT NULL DEFAULT 0,
+	daily_bytes_limit  INTEGER NOT NULL DEFAULT 0,
+	weekly_bytes_limit INTEGER NOT NULL DEFAULT 0,
+	monthly_bytes_limit INTEGER NOT NULL DEFAULT 0,
+	created_at         INTEGER NOT NULL,
+	created_by         INTEGER NOT NULL,
+	last_used_at       INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS api_key_usage (
+	key_id      TEXT NOT NULL,
+	period_type TEXT NOT NULL,
+	period_key  TEXT NOT NULL,
+	requests    INTEGER NOT NULL DEFAULT 0,
+	files       INTEGER NOT NULL DEFAULT 0,
+	bytes       INTEGER NOT NULL DEFAULT 0,
+	PRIMARY KEY (key_id, period_type, period_key)
+);
 `
 
 const (

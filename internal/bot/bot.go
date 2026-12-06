@@ -100,11 +100,19 @@ const (
 	modeAwaitCacheRAM
 	modeAwaitStreamLimit
 	modeAwaitAddRelay
+	modeAwaitAPIKeyName
+	modeAwaitAPIBaseURL
+	modeAwaitAPIPrefix
+	modeAwaitAPIFreezeCustom
+	modeAwaitAPILimitValue
 )
 
 type userSession struct {
 	mode      inputMode
 	file      media.File
+	apiKeyID  string
+	apiWin    string
+	apiMetric string
 	expiresAt time.Time
 }
 
@@ -193,6 +201,7 @@ func (m *Manager) Run(ctx context.Context) error {
 		{Command: "links", Description: "لینک‌های فعال / Active links"},
 		{Command: "bots", Description: "بات‌های استریم / Stream bots pool"},
 		{Command: "cache", Description: "مدیریت کش و رم / Cache & RAM"},
+		{Command: "api", Description: "مدیریت API و کلیدها / API keys & automation"},
 		{Command: "relays", Description: "رله‌های ایران / Edge relays fleet"},
 		{Command: "settings", Description: "تنظیمات و شبکه / Settings"},
 		{Command: "status", Description: "وضعیت زنده / Live status"},
@@ -362,6 +371,9 @@ func (m *Manager) handleMessage(ctx context.Context, msg *Message) {
 		case "cache":
 			m.clearSession(userID)
 			m.sendCacheMenu(ctx, chatID, 0, lang)
+		case "api", "apikeys":
+			m.clearSession(userID)
+			m.sendAPIMenu(ctx, chatID, 0, lang)
 		case "relays":
 			m.clearSession(userID)
 			m.sendRelaysMenu(ctx, chatID, 0, lang)
@@ -432,6 +444,21 @@ func (m *Manager) handleMessage(ctx context.Context, msg *Message) {
 			return
 		case modeAwaitAddRelay:
 			m.processAddRelayInput(ctx, chatID, userID, lang, text)
+			return
+		case modeAwaitAPIKeyName:
+			m.processCreateAPIKeyInput(ctx, chatID, userID, lang, text)
+			return
+		case modeAwaitAPIBaseURL:
+			m.processAPIBaseURLInput(ctx, chatID, userID, lang, text)
+			return
+		case modeAwaitAPIPrefix:
+			m.processAPIPrefixInput(ctx, chatID, userID, lang, text)
+			return
+		case modeAwaitAPIFreezeCustom:
+			m.processAPIFreezeCustomInput(ctx, chatID, userID, lang, sess.apiKeyID, text)
+			return
+		case modeAwaitAPILimitValue:
+			m.processAPILimitValueInput(ctx, chatID, userID, lang, sess.apiKeyID, sess.apiWin, sess.apiMetric, text)
 			return
 		}
 	}
@@ -948,6 +975,9 @@ func (m *Manager) handleCallback(ctx context.Context, cb *CallbackQuery) {
 
 	case strings.HasPrefix(data, "rev:"):
 		m.handleRevokeCallback(ctx, cb, chatID, msgID, lang, strings.TrimPrefix(data, "rev:"))
+
+	case data == "menu:api" || strings.HasPrefix(data, "api:") || strings.HasPrefix(data, "apikey:"):
+		m.handleAPICallback(ctx, cb, chatID, msgID, userID, lang, data)
 
 	default:
 		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
@@ -2340,6 +2370,7 @@ func (m *Manager) mainMenuMarkup(ctx context.Context, t texts) *InlineKeyboardMa
 				{Text: t.btnStatus, CallbackData: "menu:status"},
 			},
 			{
+				{Text: t.btnAPIKeys, CallbackData: "menu:api"},
 				{Text: t.btnHelp, CallbackData: "menu:help"},
 			},
 		},

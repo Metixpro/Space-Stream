@@ -6,7 +6,7 @@ set -euo pipefail
 # -----------------------------------------------------------------------------
 # Defaults & runtime flags
 # -----------------------------------------------------------------------------
-APP_VERSION="2.0.0"
+APP_VERSION="2.1.0"
 DEFAULT_REPO="Metixpro/movra-stream"
 DEFAULT_BRANCH="main"
 DEFAULT_REPO_DIR="/opt/movra-stream"
@@ -1458,6 +1458,16 @@ ${domain} {
 		}
 	}
 
+	handle ${path_prefix}/api/* {
+		reverse_proxy ${listen_addr} {
+			flush_interval -1
+			transport http {
+				read_timeout 0
+				write_timeout 0
+			}
+		}
+	}
+
 	handle ${path_prefix}/healthz {
 		reverse_proxy ${listen_addr}
 	}
@@ -1467,6 +1477,16 @@ EOF
     cat > "${conf_file}" <<EOF
 ${domain} {
 	handle /stream/* {
+		reverse_proxy ${listen_addr} {
+			flush_interval -1
+			transport http {
+				read_timeout 0
+				write_timeout 0
+			}
+		}
+	}
+
+	handle /api/* {
 		reverse_proxy ${listen_addr} {
 			flush_interval -1
 			transport http {

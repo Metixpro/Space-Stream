@@ -78,7 +78,7 @@ elif [[ "${SKIP_BUILD}" -eq 0 ]]; then
     echo "Go compiler not found in PATH. Install Go or pass --binary-source PATH." >&2
     exit 1
   fi
-  BUILD_VER="${MOVRA_BUILD_VERSION:-2.0.0}"
+  BUILD_VER="${MOVRA_BUILD_VERSION:-2.1.0}"
   BUILD_COMMIT="${MOVRA_BUILD_COMMIT:-}"
   if [[ -z "${BUILD_COMMIT}" ]] && command -v git >/dev/null 2>&1 && git -C "${SRC_DIR}" rev-parse --short HEAD >/dev/null 2>&1; then
     BUILD_COMMIT="$(git -C "${SRC_DIR}" rev-parse --short HEAD)"

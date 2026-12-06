@@ -252,6 +252,60 @@ type texts struct {
 	relaysDisabledTag string
 	relaysModeUpdated string
 
+	// API Keys & Automation panel
+	btnAPIKeys        string
+	btnAPICreate      string
+	btnAPIEndpoint    string
+	btnAPIUsageList   string
+	btnAPISetBaseURL  string
+	btnAPIResetURL    string
+	btnAPISetPrefix   string
+	btnAPIReveal      string
+	btnAPIBan         string
+	btnAPIUnban       string
+	btnAPIFreeze      string
+	btnAPIUnfreeze    string
+	btnAPILimits      string
+	btnAPIDelete      string
+	btnWinDaily       string
+	btnWinWeekly      string
+	btnWinMonthly     string
+	btnMetricReqs     string
+	btnMetricFiles    string
+	btnMetricSpace    string
+
+	apiTitle             string
+	apiEndpointLabel     string
+	apiPrefixLabel       string
+	apiKeysCountLabel    string
+	apiTotalUsageLabel   string
+	apiEmpty             string
+	apiCreatePrompt      string
+	apiCreatedSuccess    string
+	apiEndpointTitle     string
+	apiBaseURLPrompt     string
+	apiPrefixPrompt      string
+	apiEndpointUpdated   string
+	apiEndpointReset     string
+	apiEndpointInvalid   string
+	apiStatusActive      string
+	apiStatusFrozen      string
+	apiStatusBanned      string
+	apiKeyNotFound       string
+	apiBannedDone        string
+	apiUnbannedDone      string
+	apiFreezeTitle       string
+	apiFreezeCustomPrmpt string
+	apiFrozenDone        string
+	apiUnfrozenDone      string
+	apiLimitsTitle       string
+	apiLimitWinTitle     string
+	apiLimitValPrompt    string
+	apiLimitInvalid      string
+	apiLimitUpdated      string
+	apiDelConfirm        string
+	apiDeletedDone       string
+
 	internalError string
 }
 
@@ -481,6 +535,78 @@ var catalogTexts = map[string]texts{
 		relaysDisabledTag: "غیرفعال",
 		relaysModeUpdated: "حالت صدور لینک روی <b>%s</b> ذخیره شد.",
 
+		btnAPIKeys:       "مدیریت API",
+		btnAPICreate:     "ساخت API Key",
+		btnAPIEndpoint:   "تغییر اندپوینت",
+		btnAPIUsageList:  "کلیدها و مصرف",
+		btnAPISetBaseURL: "تغییر دامنه API",
+		btnAPIResetURL:   "بازنشانی دامنه",
+		btnAPISetPrefix:  "تغییر مسیر روت",
+		btnAPIReveal:     "نمایش کلید کامل",
+		btnAPIBan:        "مسدودسازی (Ban)",
+		btnAPIUnban:      "رفع مسدودی",
+		btnAPIFreeze:     "فریز موقت (Freeze)",
+		btnAPIUnfreeze:   "رفع فریز",
+		btnAPILimits:     "محدودیت‌ها و سهمیه",
+		btnAPIDelete:     "حذف کلید",
+		btnWinDaily:      "روزانه (Daily)",
+		btnWinWeekly:     "هفتگی (Weekly)",
+		btnWinMonthly:    "ماهانه (Monthly)",
+		btnMetricReqs:    "تعداد درخواست (Rebs)",
+		btnMetricFiles:   "تعداد فایل (Files)",
+		btnMetricSpace:   "حجم فضا (GB/MB)",
+
+		apiTitle:             "<b>پنل اتوماسیون و مدیریت API</b>",
+		apiEndpointLabel:     "اندپوینت فعال API",
+		apiPrefixLabel:       "مسیر روت API",
+		apiKeysCountLabel:    "کلیدهای API",
+		apiTotalUsageLabel:   "مصرف کل",
+		apiEmpty:             "هنوز هیچ API Key ساخته نشده است. با دکمه «ساخت API Key» اولین کلید را بسازید.",
+		apiCreatePrompt:      "یک نام دلخواه برای این API Key بفرستید (مثلاً <code>AutoUploader</code> یا <code>SitePanel</code>):",
+		apiCreatedSuccess:    "<b>API Key جدید ساخته شد</b>
+
+<b>نام:</b> %s
+<b>کلید API:</b>
+<code>%s</code>
+
+<b>اندپوینت آپلود خودکار فایل:</b>
+<code>POST %s/upload</code>
+<b>اندپوینت آپلود از لینک (فیلم/زیرنویس):</b>
+<code>POST %s/upload-url</code>
+
+هدر احراز هویت:
+<code>Authorization: Bearer %s</code>",
+		apiEndpointTitle:     "<b>تنظیمات اندپوینت API</b>",
+		apiBaseURLPrompt:     "دامنه پایه جدید API را بفرستید (مثلاً <code>https://api.example.com</code>):",
+		apiPrefixPrompt:      "مسیر روت جدید API را بفرستید (مثلاً <code>/api/v1</code> یا <code>/v2/ingest</code>):",
+		apiEndpointUpdated:   "اندپوینت API به‌روزرسانی شد:
+<code>%s</code>",
+		apiEndpointReset:     "دامنه API به آدرس پیش‌فرض سرور بازگشت.",
+		apiEndpointInvalid:   "آدرس یا مسیر اندپوینت معتبر نیست.",
+		apiStatusActive:      "فعال",
+		apiStatusFrozen:      "فریز موقت تا %s",
+		apiStatusBanned:      "مسدود (Banned)",
+		apiKeyNotFound:       "API Key پیدا نشد.",
+		apiBannedDone:        "کلید API مسدود (Ban) شد و بلافاصله از کار افتاد.",
+		apiUnbannedDone:      "مسدودیت کلید API برداشته شد.",
+		apiFreezeTitle:       "<b>فریز موقت API Key</b>
+
+مدت زمان منقضی شدن موقت کلید را انتخاب کنید:",
+		apiFreezeCustomPrmpt: "مدت زمان فریز موقت را بفرستید (مثلاً <code>30m</code>، <code>6h</code>، <code>2d</code>):",
+		apiFrozenDone:        "کلید API تا <code>%s</code> فریز شد.",
+		apiUnfrozenDone:      "فریز موقت کلید API لغو شد و کلید دوباره فعال است.",
+		apiLimitsTitle:       "<b>تنظیم محدودیت‌های API Key</b>
+
+بازه زمانی مورد نظر را برای محدود کردن درخواست (Rebs)، تعداد فایل و حجم فضا انتخاب کنید:",
+		apiLimitWinTitle:     "<b>محدودیت‌های %s</b>
+
+گزینه مورد نظر را برای تغییر انتخاب کنید (مقدار <code>0</code> یعنی نامحدود):",
+		apiLimitValPrompt:    "مقدار جدید را بفرستید (مثلاً برای تعداد: <code>1</code> یا <code>100</code> — برای فضا: <code>1GB</code> یا <code>500MB</code> — یا <code>0</code> برای نامحدود):",
+		apiLimitInvalid:      "مقدار واردشده معتبر نیست.",
+		apiLimitUpdated:      "محدودیت کلید API ذخیره و اعمال شد.",
+		apiDelConfirm:        "کلید <b>%s</b> و تمام آمار مصرف آن برای همیشه حذف شوند؟",
+		apiDeletedDone:       "کلید API حذف شد.",
+
 		internalError: "خطای داخلی سرور رخ داد. لاگ سرویس را بررسی کنید.",
 	},
 	"en": {
@@ -707,6 +833,78 @@ var catalogTexts = map[string]texts{
 		relaysEnabledTag:  "enabled",
 		relaysDisabledTag: "disabled",
 		relaysModeUpdated: "Link distribution switched to <b>%s</b>.",
+
+		btnAPIKeys:       "API Keys",
+		btnAPICreate:     "Create API Key",
+		btnAPIEndpoint:   "Change Endpoint",
+		btnAPIUsageList:  "Keys & Usage",
+		btnAPISetBaseURL: "Set API Domain",
+		btnAPIResetURL:   "Reset Domain",
+		btnAPISetPrefix:  "Change Route Path",
+		btnAPIReveal:     "Show Full Key",
+		btnAPIBan:        "Ban API Key",
+		btnAPIUnban:      "Unban API Key",
+		btnAPIFreeze:     "Freeze Temporarily",
+		btnAPIUnfreeze:   "Unfreeze Key",
+		btnAPILimits:     "Limits & Quotas",
+		btnAPIDelete:     "Delete Key",
+		btnWinDaily:      "Daily Limits",
+		btnWinWeekly:     "Weekly Limits",
+		btnWinMonthly:    "Monthly Limits",
+		btnMetricReqs:    "Requests (Rebs)",
+		btnMetricFiles:   "File Count",
+		btnMetricSpace:   "Storage Space (GB/MB)",
+
+		apiTitle:             "<b>API & Automation Manager</b>",
+		apiEndpointLabel:     "Active API Endpoint",
+		apiPrefixLabel:       "API Route Path",
+		apiKeysCountLabel:    "API Keys",
+		apiTotalUsageLabel:   "Total Usage",
+		apiEmpty:             "No API keys created yet. Click 'Create API Key' to generate one.",
+		apiCreatePrompt:      "Send a label/name for the new API key (e.g. <code>AutoUploader</code> or <code>SitePanel</code>):",
+		apiCreatedSuccess:    "<b>New API Key Created</b>
+
+<b>Name:</b> %s
+<b>API Key:</b>
+<code>%s</code>
+
+<b>Direct File Upload Endpoint:</b>
+<code>POST %s/upload</code>
+<b>URL Auto-Ingest Endpoint:</b>
+<code>POST %s/upload-url</code>
+
+Auth Header:
+<code>Authorization: Bearer %s</code>",
+		apiEndpointTitle:     "<b>API Endpoint Configuration</b>",
+		apiBaseURLPrompt:     "Send the new API base URL (e.g. <code>https://api.example.com</code>):",
+		apiPrefixPrompt:      "Send the new API route prefix (e.g. <code>/api/v1</code> or <code>/v2/ingest</code>):",
+		apiEndpointUpdated:   "API endpoint updated:
+<code>%s</code>",
+		apiEndpointReset:     "API base URL reset to server default.",
+		apiEndpointInvalid:   "Invalid API URL or route path.",
+		apiStatusActive:      "Active",
+		apiStatusFrozen:      "Frozen until %s",
+		apiStatusBanned:      "Banned",
+		apiKeyNotFound:       "API key not found.",
+		apiBannedDone:        "API key permanently banned.",
+		apiUnbannedDone:      "API key unbanned.",
+		apiFreezeTitle:       "<b>Temporarily Freeze API Key</b>
+
+Select how long this API key should temporarily expire:",
+		apiFreezeCustomPrmpt: "Send custom freeze duration (e.g. <code>30m</code>, <code>6h</code>, <code>2d</code>):",
+		apiFrozenDone:        "API key frozen until <code>%s</code>.",
+		apiUnfrozenDone:      "Temporary freeze removed; API key is active again.",
+		apiLimitsTitle:       "<b>API Key Limits & Quotas</b>
+
+Choose a window to configure Daily, Weekly, or Monthly caps for requests (rebs), uploaded files, and space:",
+		apiLimitWinTitle:     "<b>%s Configuration</b>
+
+Select a metric to update (<code>0</code> = unlimited):",
+		apiLimitValPrompt:    "Send the new limit value (e.g. <code>1</code> or <code>100</code> for counts, <code>1GB</code> or <code>500MB</code> for space, or <code>0</code> for unlimited):",
+		apiLimitInvalid:      "Invalid limit value.",
+		apiLimitUpdated:      "API key quota saved and active.",
+		apiDelConfirm:        "Permanently delete API key <b>%s</b> and all its usage counters?",
+		apiDeletedDone:       "API key deleted.",
 
 		internalError: "Internal server error. Check service logs.",
 	},
