@@ -16,8 +16,11 @@
 <a href="LICENSE">
   <img src="https://img.shields.io/badge/License-GPL--3.0-000000?style=for-the-badge&logo=gnu&logoColor=white" alt="License GPL-3.0">
 </a>
-<a href="https://t.me/SpectorDev">
-  <img src="https://img.shields.io/badge/SpectorDev-Team-000000?style=for-the-badge&logo=telegram&logoColor=white" alt="SpectorDev Team">
+<a href="https://github.com/Metixpro">
+  <img src="https://img.shields.io/badge/Author-Metixpro-000000?style=for-the-badge&logo=github&logoColor=white" alt="Metixpro">
+</a>
+<a href="https://github.com/evixorg">
+  <img src="https://img.shields.io/badge/Co--Author-evixorg-000000?style=for-the-badge&logo=github&logoColor=white" alt="evixorg">
 </a>
 
 <br><br>
@@ -246,6 +249,10 @@ Measured directly with Go's race detector (`go test -race -count=1 ./...`) and l
 - **[`deploy/Caddyfile.example`](deploy/Caddyfile.example)** & **[`deploy/Caddyfile.iran-relay.example`](deploy/Caddyfile.iran-relay.example)** — Unbuffered Caddy reverse proxy templates
 - **[`deploy/nginx.iran-edge-cache.conf.example`](deploy/nginx.iran-edge-cache.conf.example)** — Nginx `slice 1m` + `proxy_cache_lock` edge caching template
 
+### Authors
+- **[@Metixpro](https://github.com/Metixpro)** — Co-author &amp; maintainer
+- **[@evixorg](https://github.com/evixorg)** — Co-author &amp; collaborator
+
 ### License & Attribution
 Licensed under **GNU General Public License v3.0 (GPL-3.0)** — see [`LICENSE`](LICENSE).
 Derived from [`Aryan-mor/jellyfin-telegram`](https://github.com/Aryan-mor/jellyfin-telegram) and extensively re-engineered for direct Telegram channel streaming, lock-free L1/L2 caching, multi-bot pooling, Edge Relay fleets, and REST API automation (see [`NOTICE`](NOTICE)).
@@ -255,17 +262,14 @@ Derived from [`Aryan-mor/jellyfin-telegram`](https://github.com/Aryan-mor/jellyf
 <br>
 
 <a href="https://github.com/Metixpro">
-  <img src="https://img.shields.io/badge/Author-Metixpro-000000?style=for-the-badge&logo=github&logoColor=white" alt="Author Metixpro">
+  <img src="https://img.shields.io/badge/Author-Metixpro-000000?style=for-the-badge&logo=github&logoColor=white" alt="Metixpro">
 </a>
-<a href="https://t.me/SpectorDev">
-  <img src="https://img.shields.io/badge/Channel-@SpectorDev-000000?style=for-the-badge&logo=telegram&logoColor=white" alt="Channel SpectorDev">
-</a>
-<a href="https://t.me/SpectorDevGp">
-  <img src="https://img.shields.io/badge/Support-@SpectorDevGp-000000?style=for-the-badge&logo=telegram&logoColor=white" alt="Support SpectorDevGp">
+<a href="https://github.com/evixorg">
+  <img src="https://img.shields.io/badge/Co--Author-evixorg-000000?style=for-the-badge&logo=github&logoColor=white" alt="evixorg">
 </a>
 
 <br><br>
 
-<sub><i>Space Stream · built in Go by Mahdi Toossi (Metixpro) · SpectorDev Team</i></sub>
+<sub><i>Space Stream · built in Go by Metixpro &amp; evixorg</i></sub>
 
 </div>
