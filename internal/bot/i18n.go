@@ -253,26 +253,26 @@ type texts struct {
 	relaysModeUpdated string
 
 	// API Keys & Automation panel
-	btnAPIKeys        string
-	btnAPICreate      string
-	btnAPIEndpoint    string
-	btnAPIUsageList   string
-	btnAPISetBaseURL  string
-	btnAPIResetURL    string
-	btnAPISetPrefix   string
-	btnAPIReveal      string
-	btnAPIBan         string
-	btnAPIUnban       string
-	btnAPIFreeze      string
-	btnAPIUnfreeze    string
-	btnAPILimits      string
-	btnAPIDelete      string
-	btnWinDaily       string
-	btnWinWeekly      string
-	btnWinMonthly     string
-	btnMetricReqs     string
-	btnMetricFiles    string
-	btnMetricSpace    string
+	btnAPIKeys       string
+	btnAPICreate     string
+	btnAPIEndpoint   string
+	btnAPIUsageList  string
+	btnAPISetBaseURL string
+	btnAPIResetURL   string
+	btnAPISetPrefix  string
+	btnAPIReveal     string
+	btnAPIBan        string
+	btnAPIUnban      string
+	btnAPIFreeze     string
+	btnAPIUnfreeze   string
+	btnAPILimits     string
+	btnAPIDelete     string
+	btnWinDaily      string
+	btnWinWeekly     string
+	btnWinMonthly    string
+	btnMetricReqs    string
+	btnMetricFiles   string
+	btnMetricSpace   string
 
 	apiTitle             string
 	apiEndpointLabel     string
@@ -485,7 +485,7 @@ var catalogTexts = map[string]texts{
 
 		cacheTitle:            "<b>مدیریت کش و حافظه</b>",
 		cacheDiskLabel:        "کش دیسک (L2 LRU)",
-		cacheRAMLabel:         "کش رم داغ (L1 RAM)",
+		cacheRAMLabel         : "کش رم داغ (L1 RAM)",
 		cacheReadaheadLabel:   "پیش‌خوانی متوالی",
 		cacheFreeSpaceLabel:   "فضای آزاد پارتیشن",
 		cacheHitRateLabel:     "نرخ اصابت کش",
@@ -563,24 +563,11 @@ var catalogTexts = map[string]texts{
 		apiTotalUsageLabel:   "مصرف کل",
 		apiEmpty:             "هنوز هیچ API Key ساخته نشده است. با دکمه «ساخت API Key» اولین کلید را بسازید.",
 		apiCreatePrompt:      "یک نام دلخواه برای این API Key بفرستید (مثلاً <code>AutoUploader</code> یا <code>SitePanel</code>):",
-		apiCreatedSuccess:    "<b>API Key جدید ساخته شد</b>
-
-<b>نام:</b> %s
-<b>کلید API:</b>
-<code>%s</code>
-
-<b>اندپوینت آپلود خودکار فایل:</b>
-<code>POST %s/upload</code>
-<b>اندپوینت آپلود از لینک (فیلم/زیرنویس):</b>
-<code>POST %s/upload-url</code>
-
-هدر احراز هویت:
-<code>Authorization: Bearer %s</code>",
+		apiCreatedSuccess:    "<b>API Key جدید ساخته شد</b>\n\n<b>نام:</b> %s\n<b>کلید API:</b>\n<code>%s</code>\n\n<b>اندپوینت آپلود خودکار فایل:</b>\n<code>POST %s/upload</code>\n<b>اندپوینت آپلود از لینک (فیلم/زیرنویس):</b>\n<code>POST %s/upload-url</code>\n\nهدر احراز هویت:\n<code>Authorization: Bearer %s</code>",
 		apiEndpointTitle:     "<b>تنظیمات اندپوینت API</b>",
 		apiBaseURLPrompt:     "دامنه پایه جدید API را بفرستید (مثلاً <code>https://api.example.com</code>):",
 		apiPrefixPrompt:      "مسیر روت جدید API را بفرستید (مثلاً <code>/api/v1</code> یا <code>/v2/ingest</code>):",
-		apiEndpointUpdated:   "اندپوینت API به‌روزرسانی شد:
-<code>%s</code>",
+		apiEndpointUpdated:   "اندپوینت API به‌روزرسانی شد:\n<code>%s</code>",
 		apiEndpointReset:     "دامنه API به آدرس پیش‌فرض سرور بازگشت.",
 		apiEndpointInvalid:   "آدرس یا مسیر اندپوینت معتبر نیست.",
 		apiStatusActive:      "فعال",
@@ -589,18 +576,12 @@ var catalogTexts = map[string]texts{
 		apiKeyNotFound:       "API Key پیدا نشد.",
 		apiBannedDone:        "کلید API مسدود (Ban) شد و بلافاصله از کار افتاد.",
 		apiUnbannedDone:      "مسدودیت کلید API برداشته شد.",
-		apiFreezeTitle:       "<b>فریز موقت API Key</b>
-
-مدت زمان منقضی شدن موقت کلید را انتخاب کنید:",
+		apiFreezeTitle:       "<b>فریز موقت API Key</b>\n\nمدت زمان منقضی شدن موقت کلید را انتخاب کنید:",
 		apiFreezeCustomPrmpt: "مدت زمان فریز موقت را بفرستید (مثلاً <code>30m</code>، <code>6h</code>، <code>2d</code>):",
 		apiFrozenDone:        "کلید API تا <code>%s</code> فریز شد.",
 		apiUnfrozenDone:      "فریز موقت کلید API لغو شد و کلید دوباره فعال است.",
-		apiLimitsTitle:       "<b>تنظیم محدودیت‌های API Key</b>
-
-بازه زمانی مورد نظر را برای محدود کردن درخواست (Rebs)، تعداد فایل و حجم فضا انتخاب کنید:",
-		apiLimitWinTitle:     "<b>محدودیت‌های %s</b>
-
-گزینه مورد نظر را برای تغییر انتخاب کنید (مقدار <code>0</code> یعنی نامحدود):",
+		apiLimitsTitle:       "<b>تنظیم محدودیت‌های API Key</b>\n\nبازه زمانی مورد نظر را برای محدود کردن درخواست (Rebs)، تعداد فایل و حجم فضا انتخاب کنید:",
+		apiLimitWinTitle:     "<b>محدودیت‌های %s</b>\n\nگزینه مورد نظر را برای تغییر انتخاب کنید (مقدار <code>0</code> یعنی نامحدود):",
 		apiLimitValPrompt:    "مقدار جدید را بفرستید (مثلاً برای تعداد: <code>1</code> یا <code>100</code> — برای فضا: <code>1GB</code> یا <code>500MB</code> — یا <code>0</code> برای نامحدود):",
 		apiLimitInvalid:      "مقدار واردشده معتبر نیست.",
 		apiLimitUpdated:      "محدودیت کلید API ذخیره و اعمال شد.",
@@ -862,24 +843,11 @@ var catalogTexts = map[string]texts{
 		apiTotalUsageLabel:   "Total Usage",
 		apiEmpty:             "No API keys created yet. Click 'Create API Key' to generate one.",
 		apiCreatePrompt:      "Send a label/name for the new API key (e.g. <code>AutoUploader</code> or <code>SitePanel</code>):",
-		apiCreatedSuccess:    "<b>New API Key Created</b>
-
-<b>Name:</b> %s
-<b>API Key:</b>
-<code>%s</code>
-
-<b>Direct File Upload Endpoint:</b>
-<code>POST %s/upload</code>
-<b>URL Auto-Ingest Endpoint:</b>
-<code>POST %s/upload-url</code>
-
-Auth Header:
-<code>Authorization: Bearer %s</code>",
+		apiCreatedSuccess:    "<b>New API Key Created</b>\n\n<b>Name:</b> %s\n<b>API Key:</b>\n<code>%s</code>\n\n<b>Direct File Upload Endpoint:</b>\n<code>POST %s/upload</code>\n<b>URL Auto-Ingest Endpoint:</b>\n<code>POST %s/upload-url</code>\n\nAuth Header:\n<code>Authorization: Bearer %s</code>",
 		apiEndpointTitle:     "<b>API Endpoint Configuration</b>",
 		apiBaseURLPrompt:     "Send the new API base URL (e.g. <code>https://api.example.com</code>):",
 		apiPrefixPrompt:      "Send the new API route prefix (e.g. <code>/api/v1</code> or <code>/v2/ingest</code>):",
-		apiEndpointUpdated:   "API endpoint updated:
-<code>%s</code>",
+		apiEndpointUpdated:   "API endpoint updated:\n<code>%s</code>",
 		apiEndpointReset:     "API base URL reset to server default.",
 		apiEndpointInvalid:   "Invalid API URL or route path.",
 		apiStatusActive:      "Active",
@@ -888,18 +856,12 @@ Auth Header:
 		apiKeyNotFound:       "API key not found.",
 		apiBannedDone:        "API key permanently banned.",
 		apiUnbannedDone:      "API key unbanned.",
-		apiFreezeTitle:       "<b>Temporarily Freeze API Key</b>
-
-Select how long this API key should temporarily expire:",
+		apiFreezeTitle:       "<b>Temporarily Freeze API Key</b>\n\nSelect how long this API key should temporarily expire:",
 		apiFreezeCustomPrmpt: "Send custom freeze duration (e.g. <code>30m</code>, <code>6h</code>, <code>2d</code>):",
 		apiFrozenDone:        "API key frozen until <code>%s</code>.",
 		apiUnfrozenDone:      "Temporary freeze removed; API key is active again.",
-		apiLimitsTitle:       "<b>API Key Limits & Quotas</b>
-
-Choose a window to configure Daily, Weekly, or Monthly caps for requests (rebs), uploaded files, and space:",
-		apiLimitWinTitle:     "<b>%s Configuration</b>
-
-Select a metric to update (<code>0</code> = unlimited):",
+		apiLimitsTitle:       "<b>API Key Limits & Quotas</b>\n\nChoose a window to configure Daily, Weekly, or Monthly caps for requests (rebs), uploaded files, and space:",
+		apiLimitWinTitle:     "<b>%s Configuration</b>\n\nSelect a metric to update (<code>0</code> = unlimited):",
 		apiLimitValPrompt:    "Send the new limit value (e.g. <code>1</code> or <code>100</code> for counts, <code>1GB</code> or <code>500MB</code> for space, or <code>0</code> for unlimited):",
 		apiLimitInvalid:      "Invalid limit value.",
 		apiLimitUpdated:      "API key quota saved and active.",
