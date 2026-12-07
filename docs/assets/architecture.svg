@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="340" viewBox="0 0 900 340" role="img" aria-label="Space Stream Architecture">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#0a0b10"/>
+    <stop offset="1" stop-color="#050508"/>
+  </linearGradient>
+  <linearGradient id="box" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#141620"/>
+    <stop offset="1" stop-color="#0b0c12"/>
+  </linearGradient>
+  <linearGradient id="originBg" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#121a28"/>
+    <stop offset="1" stop-color="#0a0e16"/>
+  </linearGradient>
+  <linearGradient id="topLine" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#38bdf8" stop-opacity="0"/>
+    <stop offset="0.5" stop-color="#38bdf8" stop-opacity="0.75"/>
+    <stop offset="1" stop-color="#34d399" stop-opacity="0"/>
+  </linearGradient>
+  <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+    <path d="M32 0H0V32" fill="none" stroke="#ffffff" stroke-opacity="0.04" stroke-width="1"/>
+  </pattern>
+  <marker id="arrGray" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+    <path d="M0,1 L7,4 L0,7 Z" fill="#94a3b8"/>
+  </marker>
+  <marker id="arrCyan" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+    <path d="M0,1 L7,4 L0,7 Z" fill="#38bdf8"/>
+  </marker>
+  <marker id="arrGreen" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+    <path d="M0,1 L7,4 L0,7 Z" fill="#34d399"/>
+  </marker>
+</defs>
+
+<rect width="900" height="340" rx="16" fill="url(#bg)"/>
+<rect width="900" height="340" rx="16" fill="url(#grid)"/>
+<rect x="0.5" y="0.5" width="899" height="339" rx="16" fill="none" stroke="#ffffff" stroke-opacity="0.12"/>
+<rect x="0" y="0" width="900" height="2" fill="url(#topLine)"/>
+
+<!-- Header -->
+<text x="28" y="34" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="11.5" letter-spacing="3.2" fill="#8c96a8">SPACE STREAM  ·  SYSTEM ARCHITECTURE</text>
+<circle cx="868" cy="30" r="4" fill="#34d399"/>
+<text x="854" y="34" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="11" fill="#64748b">CGO_ENABLED=0</text>
+
+<!-- Box A: Automation / CMS -->
+<rect x="24" y="56" width="236" height="88" rx="12" fill="url(#box)" stroke="#262938" stroke-width="1"/>
+<text x="40" y="82" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="13.5" font-weight="700" fill="#f8fafc">CMS / Automation</text>
+<text x="40" y="103" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="10.5" fill="#38bdf8">POST /api/v1/upload</text>
+<text x="40" y="122" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="10" fill="#94a3b8">/upload-url · Bearer ssk_...</text>
+
+<!-- Box B: Private Telegram Channel -->
+<rect x="24" y="164" width="236" height="88" rx="12" fill="url(#box)" stroke="#262938" stroke-width="1"/>
+<text x="40" y="190" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="13.5" font-weight="700" fill="#f8fafc">Telegram Channel</text>
+<text x="40" y="211" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="10.5" fill="#cbd5e1">MTProto Multi-Bot Pool</text>
+<text x="40" y="230" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="10" fill="#94a3b8">AES-256-GCM Encrypted Keys</text>
+
+<!-- Center: Space Stream Origin -->
+<rect x="312" y="62" width="276" height="184" rx="14" fill="url(#originBg)" stroke="#38bdf8" stroke-opacity="0.5" stroke-width="1.2"/>
+<text x="450" y="90" text-anchor="middle" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="15" font-weight="800" fill="#ffffff">Space Stream Origin</text>
+<text x="450" y="109" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="10.5" fill="#38bdf8">space-stream-bot serve</text>
+<line x1="334" y1="122" x2="566" y2="122" stroke="#ffffff" stroke-opacity="0.08"/>
+<text x="332" y="144" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="10.5" fill="#e2e8f0">• L1 Hot RAM + L2 1 MiB LRU</text>
+<text x="332" y="165" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="10.5" fill="#e2e8f0">• Singleflight + ReadAt Copy</text>
+<text x="332" y="186" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="10.5" fill="#e2e8f0">• Adaptive Prefetch Readahead</text>
+<text x="332" y="207" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="10.5" fill="#e2e8f0">• SQLite Links, Keys &amp; Quotas</text>
+<text x="450" y="232" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="10" fill="#34d399">/stream/*  ·  /api/v1/*  ·  /healthz</text>
+
+<!-- Box C: Edge Caching Relays -->
+<rect x="640" y="56" width="236" height="88" rx="12" fill="url(#box)" stroke="#34d399" stroke-opacity="0.4" stroke-width="1"/>
+<text x="656" y="82" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="13.5" font-weight="700" fill="#f8fafc">Edge Caching Relays</text>
+<text x="656" y="103" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="10.5" fill="#34d399">space-stream-bot relay</text>
+<text x="656" y="122" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="10" fill="#94a3b8">No TG Creds · X-Space-Relay-Key</text>
+
+<!-- Box D: Media Players -->
+<rect x="640" y="164" width="236" height="88" rx="12" fill="url(#box)" stroke="#262938" stroke-width="1"/>
+<text x="656" y="190" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="13.5" font-weight="700" fill="#f8fafc">Media Players</text>
+<text x="656" y="211" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="10.5" fill="#cbd5e1">VLC · MX Player · mpv · Exo</text>
+<text x="656" y="230" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="10" fill="#94a3b8">HTTP 206 Seekable · Round-Robin</text>
+
+<!-- Bottom Admin Bar -->
+<rect x="24" y="276" width="852" height="44" rx="10" fill="url(#box)" stroke="#262938" stroke-width="1"/>
+<text x="44" y="303" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="12.5" font-weight="700" fill="#f8fafc">Bilingual Telegram Control Bot (EN / FA)</text>
+<text x="856" y="303" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="10.5" fill="#94a3b8">/start  ·  /api  ·  /bots  ·  /cache  ·  /relays  ·  /status</text>
+
+<!-- Connectors -->
+<path d="M260,100 L310,108" fill="none" stroke="#38bdf8" stroke-width="1.6" marker-end="url(#arrCyan)"/>
+<path d="M260,208 L310,200" fill="none" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#arrGray)"/>
+<path d="M588,108 L638,100" fill="none" stroke="#34d399" stroke-width="1.6" marker-end="url(#arrGreen)"/>
+<path d="M758,144 L758,162" fill="none" stroke="#34d399" stroke-width="1.6" marker-end="url(#arrGreen)"/>
+<path d="M588,200 L638,208" fill="none" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4 4" marker-end="url(#arrGray)"/>
+<path d="M450,276 L450,248" fill="none" stroke="#38bdf8" stroke-width="1.4" marker-end="url(#arrCyan)"/>
+</svg>
