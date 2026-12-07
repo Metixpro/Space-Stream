@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/banner.png" alt="Space Stream — Zero-Copy Telegram MTProto Streaming Gateway" width="100%">
+<img src="docs/assets/banner.gif" alt="Space Stream — Zero-Copy Telegram MTProto Streaming Gateway" width="100%">
 
 <br><br>
 
@@ -157,7 +157,7 @@ tar -xzf space-stream-bot_2.1.0_linux_amd64.tar.gz
 
 <div align="center">
 
-<img src="docs/assets/tui-preview.png" alt="Space Stream TrueColor TUI Control Matrix" width="92%">
+<img src="docs/assets/tui-preview.gif" alt="Space Stream TrueColor TUI Control Matrix" width="92%">
 
 </div>
 
@@ -225,6 +225,12 @@ Send `/start` in a private chat with the management bot (access restricted stric
 ## `06` — Verified Performance & Stress Tests
 
 Measured directly with Go's race detector (`go test -race -count=1 ./...`) and live HTTPS/HTTP range streaming benchmarks against a `2.19 GiB` MKV file:
+
+<div align="center">
+
+<img src="docs/assets/benchmarks.svg" alt="Space Stream Verified Throughput & Stress Telemetry" width="100%">
+
+</div>
 
 | Benchmark | Conditions | Measured Result |
 | :--- | :--- | :--- |

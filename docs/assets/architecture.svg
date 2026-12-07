@@ -1,5 +1,37 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="340" viewBox="0 0 900 340" role="img" aria-label="Space Stream Architecture">
 <defs>
+  <style>
+    .flow-cyan {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 1.2s linear infinite;
+    }
+    .flow-gray {
+      stroke-dasharray: 5 5;
+      animation: dashFlow 1.5s linear infinite;
+    }
+    .flow-green {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 1.0s linear infinite;
+    }
+    .origin-pulse {
+      animation: originGlow 3.2s ease-in-out infinite;
+    }
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -24; }
+    }
+    @keyframes originGlow {
+      0%, 100% { stroke-opacity: 0.36; }
+      50% { stroke-opacity: 0.88; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .flow-cyan, .flow-gray, .flow-green, .origin-pulse {
+        animation: none;
+      }
+    }
+  </style>
+  <clipPath id="cardClip">
+    <rect width="900" height="340" rx="16"/>
+  </clipPath>
   <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
     <stop offset="0" stop-color="#0a0b10"/>
     <stop offset="1" stop-color="#050508"/>
@@ -14,7 +46,13 @@
   </linearGradient>
   <linearGradient id="topLine" x1="0" y1="0" x2="1" y2="0">
     <stop offset="0" stop-color="#38bdf8" stop-opacity="0"/>
-    <stop offset="0.5" stop-color="#38bdf8" stop-opacity="0.75"/>
+    <stop offset="0.5" stop-color="#38bdf8" stop-opacity="0.32"/>
+    <stop offset="1" stop-color="#34d399" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="scanSweep" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#38bdf8" stop-opacity="0"/>
+    <stop offset="0.45" stop-color="#38bdf8" stop-opacity="0.95"/>
+    <stop offset="0.75" stop-color="#34d399" stop-opacity="0.95"/>
     <stop offset="1" stop-color="#34d399" stop-opacity="0"/>
   </linearGradient>
   <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
@@ -33,13 +71,26 @@
 
 <rect width="900" height="340" rx="16" fill="url(#bg)"/>
 <rect width="900" height="340" rx="16" fill="url(#grid)"/>
+
+<!-- Clipped top border scanline -->
+<g clip-path="url(#cardClip)">
+  <rect x="0" y="0" width="900" height="2" fill="url(#topLine)"/>
+  <rect x="-240" y="0" width="240" height="2" fill="url(#scanSweep)">
+    <animate attributeName="x" values="-240;900" dur="4.2s" repeatCount="indefinite"/>
+  </rect>
+</g>
 <rect x="0.5" y="0.5" width="899" height="339" rx="16" fill="none" stroke="#ffffff" stroke-opacity="0.12"/>
-<rect x="0" y="0" width="900" height="2" fill="url(#topLine)"/>
 
 <!-- Header -->
 <text x="28" y="34" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="11.5" letter-spacing="3.2" fill="#8c96a8">SPACE STREAM  ·  SYSTEM ARCHITECTURE</text>
-<circle cx="868" cy="30" r="4" fill="#34d399"/>
-<text x="854" y="34" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="11" fill="#64748b">CGO_ENABLED=0</text>
+<text x="852" y="34" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="11" fill="#64748b">CGO_ENABLED=0</text>
+<circle cx="868" cy="30" r="4" fill="none" stroke="#34d399" stroke-width="1.4">
+  <animate attributeName="r" values="4;11" dur="2.2s" repeatCount="indefinite"/>
+  <animate attributeName="opacity" values="0.78;0" dur="2.2s" repeatCount="indefinite"/>
+</circle>
+<circle cx="868" cy="30" r="4" fill="#34d399">
+  <animate attributeName="opacity" values="1;0.6;1" dur="2.2s" repeatCount="indefinite"/>
+</circle>
 
 <!-- Box A: Automation / CMS -->
 <rect x="24" y="56" width="236" height="88" rx="12" fill="url(#box)" stroke="#262938" stroke-width="1"/>
@@ -54,7 +105,7 @@
 <text x="40" y="230" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="10" fill="#94a3b8">AES-256-GCM Encrypted Keys</text>
 
 <!-- Center: Space Stream Origin -->
-<rect x="312" y="62" width="276" height="184" rx="14" fill="url(#originBg)" stroke="#38bdf8" stroke-opacity="0.5" stroke-width="1.2"/>
+<rect x="312" y="62" width="276" height="184" rx="14" fill="url(#originBg)" stroke="#38bdf8" stroke-opacity="0.5" stroke-width="1.2" class="origin-pulse"/>
 <text x="450" y="90" text-anchor="middle" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="15" font-weight="800" fill="#ffffff">Space Stream Origin</text>
 <text x="450" y="109" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="10.5" fill="#38bdf8">space-stream-bot serve</text>
 <line x1="334" y1="122" x2="566" y2="122" stroke="#ffffff" stroke-opacity="0.08"/>
@@ -64,8 +115,19 @@
 <text x="332" y="207" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="10.5" fill="#e2e8f0">• SQLite Links, Keys &amp; Quotas</text>
 <text x="450" y="232" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="10" fill="#34d399">/stream/*  ·  /api/v1/*  ·  /healthz</text>
 
+<!-- Cache activity LEDs inside Origin card -->
+<circle cx="554" cy="140" r="2.3" fill="#38bdf8">
+  <animate attributeName="opacity" values="0.25;1;0.25" dur="1.5s" begin="0s" repeatCount="indefinite"/>
+</circle>
+<circle cx="563" cy="140" r="2.3" fill="#34d399">
+  <animate attributeName="opacity" values="0.25;1;0.25" dur="1.5s" begin="-0.5s" repeatCount="indefinite"/>
+</circle>
+<circle cx="572" cy="140" r="2.3" fill="#38bdf8">
+  <animate attributeName="opacity" values="0.25;1;0.25" dur="1.5s" begin="-1.0s" repeatCount="indefinite"/>
+</circle>
+
 <!-- Box C: Edge Caching Relays -->
-<rect x="640" y="56" width="236" height="88" rx="12" fill="url(#box)" stroke="#34d399" stroke-opacity="0.4" stroke-width="1"/>
+<rect x="640" y="56" width="236" height="88" rx="12" fill="url(#box)" stroke="#34d399" stroke-opacity="0.45" stroke-width="1"/>
 <text x="656" y="82" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="13.5" font-weight="700" fill="#f8fafc">Edge Caching Relays</text>
 <text x="656" y="103" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="10.5" fill="#34d399">space-stream-bot relay</text>
 <text x="656" y="122" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="10" fill="#94a3b8">No TG Creds · X-Space-Relay-Key</text>
@@ -81,11 +143,64 @@
 <text x="44" y="303" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="12.5" font-weight="700" fill="#f8fafc">Bilingual Telegram Control Bot (EN / FA)</text>
 <text x="856" y="303" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="10.5" fill="#94a3b8">/start  ·  /api  ·  /bots  ·  /cache  ·  /relays  ·  /status</text>
 
-<!-- Connectors -->
-<path d="M260,100 L310,108" fill="none" stroke="#38bdf8" stroke-width="1.6" marker-end="url(#arrCyan)"/>
-<path d="M260,208 L310,200" fill="none" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#arrGray)"/>
-<path d="M588,108 L638,100" fill="none" stroke="#34d399" stroke-width="1.6" marker-end="url(#arrGreen)"/>
-<path d="M758,144 L758,162" fill="none" stroke="#34d399" stroke-width="1.6" marker-end="url(#arrGreen)"/>
-<path d="M588,200 L638,208" fill="none" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4 4" marker-end="url(#arrGray)"/>
-<path d="M450,276 L450,248" fill="none" stroke="#38bdf8" stroke-width="1.4" marker-end="url(#arrCyan)"/>
+<!-- Connectors (solid subtle base + animated dashed stream) -->
+<path d="M260,100 L310,108" fill="none" stroke="#38bdf8" stroke-opacity="0.32" stroke-width="1.6"/>
+<path d="M260,100 L310,108" fill="none" stroke="#38bdf8" stroke-width="1.6" class="flow-cyan" marker-end="url(#arrCyan)"/>
+
+<path d="M260,208 L310,200" fill="none" stroke="#94a3b8" stroke-opacity="0.32" stroke-width="1.6"/>
+<path d="M260,208 L310,200" fill="none" stroke="#94a3b8" stroke-width="1.6" class="flow-gray" marker-end="url(#arrGray)"/>
+
+<path d="M588,108 L638,100" fill="none" stroke="#34d399" stroke-opacity="0.32" stroke-width="1.6"/>
+<path d="M588,108 L638,100" fill="none" stroke="#34d399" stroke-width="1.6" class="flow-green" marker-end="url(#arrGreen)"/>
+
+<path d="M758,144 L758,162" fill="none" stroke="#34d399" stroke-opacity="0.32" stroke-width="1.6"/>
+<path d="M758,144 L758,162" fill="none" stroke="#34d399" stroke-width="1.6" class="flow-green" marker-end="url(#arrGreen)"/>
+
+<path d="M588,200 L638,208" fill="none" stroke="#94a3b8" stroke-opacity="0.28" stroke-width="1.4" stroke-dasharray="4 4" marker-end="url(#arrGray)"/>
+
+<path d="M450,276 L450,248" fill="none" stroke="#38bdf8" stroke-opacity="0.32" stroke-width="1.4"/>
+<path d="M450,276 L450,248" fill="none" stroke="#38bdf8" stroke-width="1.4" class="flow-cyan" marker-end="url(#arrCyan)"/>
+
+<!-- Moving glowing data packets (SMIL animateMotion with inline path for strict SVG-in-img compatibility) -->
+<g>
+  <circle cx="0" cy="0" r="6" fill="#38bdf8" opacity="0.28"/>
+  <circle cx="0" cy="0" r="3" fill="#38bdf8"/>
+  <animateMotion path="M260,100 L310,108" dur="2.2s" begin="0s" repeatCount="indefinite"/>
+  <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.15;0.85;1" dur="2.2s" begin="0s" repeatCount="indefinite"/>
+</g>
+
+<g>
+  <circle cx="0" cy="0" r="6" fill="#38bdf8" opacity="0.28"/>
+  <circle cx="0" cy="0" r="3" fill="#e2e8f0"/>
+  <animateMotion path="M260,208 L310,200" dur="1.9s" begin="-0.9s" repeatCount="indefinite"/>
+  <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.15;0.85;1" dur="1.9s" begin="-0.9s" repeatCount="indefinite"/>
+</g>
+
+<g>
+  <circle cx="0" cy="0" r="6" fill="#34d399" opacity="0.28"/>
+  <circle cx="0" cy="0" r="3" fill="#34d399"/>
+  <animateMotion path="M588,108 L638,100" dur="1.8s" begin="-0.4s" repeatCount="indefinite"/>
+  <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.15;0.85;1" dur="1.8s" begin="-0.4s" repeatCount="indefinite"/>
+</g>
+
+<g>
+  <circle cx="0" cy="0" r="6" fill="#34d399" opacity="0.28"/>
+  <circle cx="0" cy="0" r="3" fill="#34d399"/>
+  <animateMotion path="M758,144 L758,162" dur="1.4s" begin="-0.6s" repeatCount="indefinite"/>
+  <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.15;0.85;1" dur="1.4s" begin="-0.6s" repeatCount="indefinite"/>
+</g>
+
+<g>
+  <circle cx="0" cy="0" r="5.5" fill="#94a3b8" opacity="0.25"/>
+  <circle cx="0" cy="0" r="2.8" fill="#cbd5e1"/>
+  <animateMotion path="M588,200 L638,208" dur="2.8s" begin="-1.2s" repeatCount="indefinite"/>
+  <animate attributeName="opacity" values="0;0.9;0.9;0" keyTimes="0;0.15;0.85;1" dur="2.8s" begin="-1.2s" repeatCount="indefinite"/>
+</g>
+
+<g>
+  <circle cx="0" cy="0" r="5.5" fill="#38bdf8" opacity="0.26"/>
+  <circle cx="0" cy="0" r="2.8" fill="#38bdf8"/>
+  <animateMotion path="M450,276 L450,248" dur="2.5s" begin="-1.0s" repeatCount="indefinite"/>
+  <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.15;0.85;1" dur="2.5s" begin="-1.0s" repeatCount="indefinite"/>
+</g>
 </svg>

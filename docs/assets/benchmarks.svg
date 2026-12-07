@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="218" viewBox="0 0 900 218" role="img" aria-label="Space Stream Verified Throughput and Stress Telemetry">
+<defs>
+  <clipPath id="benchCardClip">
+    <rect width="900" height="218" rx="16"/>
+  </clipPath>
+  <clipPath id="bar1Clip">
+    <rect x="28" y="82" width="844" height="12" rx="6"/>
+  </clipPath>
+  <clipPath id="bar2Clip">
+    <rect x="28" y="132" width="407" height="12" rx="6"/>
+  </clipPath>
+  <clipPath id="bar3Clip">
+    <rect x="28" y="182" width="230" height="12" rx="6"/>
+  </clipPath>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#0a0b10"/>
+    <stop offset="1" stop-color="#050508"/>
+  </linearGradient>
+  <linearGradient id="topLine" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#38bdf8" stop-opacity="0"/>
+    <stop offset="0.5" stop-color="#38bdf8" stop-opacity="0.32"/>
+    <stop offset="1" stop-color="#34d399" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="scanSweep" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#38bdf8" stop-opacity="0"/>
+    <stop offset="0.5" stop-color="#34d399" stop-opacity="0.95"/>
+    <stop offset="1" stop-color="#38bdf8" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="gradEmerald" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#059669"/>
+    <stop offset="1" stop-color="#34d399"/>
+  </linearGradient>
+  <linearGradient id="gradCyan" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#0284c7"/>
+    <stop offset="1" stop-color="#38bdf8"/>
+  </linearGradient>
+  <linearGradient id="gradViolet" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#7c3aed"/>
+    <stop offset="1" stop-color="#a78bfa"/>
+  </linearGradient>
+  <linearGradient id="shimmer" x1="0" y1="0" x2="1" y2="0.25">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+    <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.42"/>
+    <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+  </linearGradient>
+  <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+    <path d="M32 0H0V32" fill="none" stroke="#ffffff" stroke-opacity="0.04" stroke-width="1"/>
+  </pattern>
+</defs>
+
+<rect width="900" height="218" rx="16" fill="url(#bg)"/>
+<rect width="900" height="218" rx="16" fill="url(#grid)"/>
+
+<!-- Clipped top border scanline -->
+<g clip-path="url(#benchCardClip)">
+  <rect x="0" y="0" width="900" height="2" fill="url(#topLine)"/>
+  <rect x="-240" y="0" width="240" height="2" fill="url(#scanSweep)">
+    <animate attributeName="x" values="-240;900" dur="4.2s" repeatCount="indefinite"/>
+  </rect>
+</g>
+<rect x="0.5" y="0.5" width="899" height="217" rx="16" fill="none" stroke="#ffffff" stroke-opacity="0.12"/>
+
+<!-- Header -->
+<text x="28" y="34" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="11.5" letter-spacing="2.8" fill="#8c96a8">SPACE STREAM  ·  VERIFIED THROUGHPUT &amp; STRESS TELEMETRY</text>
+<text x="852" y="34" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="11" fill="#34d399">0 ERRORS · 9/9 RACE PASS</text>
+<circle cx="868" cy="30" r="4" fill="none" stroke="#34d399" stroke-width="1.4">
+  <animate attributeName="r" values="4;10.5" dur="2.2s" repeatCount="indefinite"/>
+  <animate attributeName="opacity" values="0.78;0" dur="2.2s" repeatCount="indefinite"/>
+</circle>
+<circle cx="868" cy="30" r="4" fill="#34d399">
+  <animate attributeName="opacity" values="1;0.6;1" dur="2.2s" repeatCount="indefinite"/>
+</circle>
+
+<!-- Bar 1: Edge Relay 100 Concurrent Live Range Clients -->
+<text x="28" y="72" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="12.5" font-weight="600" fill="#f8fafc">Edge Relay · 100 Concurrent Live Range Clients <tspan font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="11" font-weight="400" fill="#94a3b8">(0.052s · 2.19 GiB MKV)</tspan></text>
+<text x="872" y="72" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="12.5" font-weight="700" fill="#34d399">2,000.1 Mbps</text>
+<rect x="28" y="82" width="844" height="12" rx="6" fill="#111520" stroke="#1e2433" stroke-width="1"/>
+<g clip-path="url(#bar1Clip)">
+  <rect x="28" y="82" width="844" height="12" rx="6" fill="url(#gradEmerald)"/>
+  <rect x="-180" y="82" width="180" height="12" fill="url(#shimmer)">
+    <animate attributeName="x" values="-180;920" dur="3.4s" begin="0s" repeatCount="indefinite"/>
+  </rect>
+</g>
+
+<!-- Bar 2: Relay + Origin 1,000 Concurrent Clients -->
+<text x="28" y="122" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="12.5" font-weight="600" fill="#f8fafc">Relay + Origin · 1,000 Concurrent Clients <tspan font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="11" font-weight="400" fill="#94a3b8">(go test -race · 16.02 MiB heap · 1 meta call)</tspan></text>
+<text x="872" y="122" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="12.5" font-weight="700" fill="#38bdf8">963.2 Mbps</text>
+<rect x="28" y="132" width="844" height="12" rx="6" fill="#111520" stroke="#1e2433" stroke-width="1"/>
+<g clip-path="url(#bar2Clip)">
+  <rect x="28" y="132" width="407" height="12" rx="6" fill="url(#gradCyan)"/>
+  <rect x="-160" y="132" width="160" height="12" fill="url(#shimmer)">
+    <animate attributeName="x" values="-160;500" dur="3.4s" begin="-1.1s" repeatCount="indefinite"/>
+  </rect>
+</g>
+<circle cx="432" cy="138" r="2.2" fill="#e0f2fe">
+  <animate attributeName="opacity" values="0.45;1;0.45" dur="2.0s" repeatCount="indefinite"/>
+</circle>
+
+<!-- Bar 3: Origin HTTPS 50 Concurrent Live Range Clients -->
+<text x="28" y="172" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="12.5" font-weight="600" fill="#f8fafc">Origin HTTPS · 50 Concurrent Live Range Clients <tspan font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="11" font-weight="400" fill="#94a3b8">(0.096s · 2.19 GiB MKV)</tspan></text>
+<text x="872" y="172" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="12.5" font-weight="700" fill="#a78bfa">545.6 Mbps</text>
+<rect x="28" y="182" width="844" height="12" rx="6" fill="#111520" stroke="#1e2433" stroke-width="1"/>
+<g clip-path="url(#bar3Clip)">
+  <rect x="28" y="182" width="230" height="12" rx="6" fill="url(#gradViolet)"/>
+  <rect x="-140" y="182" width="140" height="12" fill="url(#shimmer)">
+    <animate attributeName="x" values="-140;320" dur="3.4s" begin="-2.2s" repeatCount="indefinite"/>
+  </rect>
+</g>
+<circle cx="255" cy="188" r="2.2" fill="#ede9fe">
+  <animate attributeName="opacity" values="0.45;1;0.45" dur="2.0s" begin="-0.8s" repeatCount="indefinite"/>
+</circle>
+</svg>
