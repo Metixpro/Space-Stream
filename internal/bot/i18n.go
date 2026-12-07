@@ -485,7 +485,7 @@ var catalogTexts = map[string]texts{
 
 		cacheTitle:            "<b>مدیریت کش و حافظه</b>",
 		cacheDiskLabel:        "کش دیسک (L2 LRU)",
-		cacheRAMLabel         : "کش رم داغ (L1 RAM)",
+		cacheRAMLabel:         "کش رم داغ (L1 RAM)",
 		cacheReadaheadLabel:   "پیش‌خوانی متوالی",
 		cacheFreeSpaceLabel:   "فضای آزاد پارتیشن",
 		cacheHitRateLabel:     "نرخ اصابت کش",
