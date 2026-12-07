@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Movra Stream — Interactive TUI Installer, Edge Relay Deployer & GitHub Auto-Updater
-# Supports Debian 12/13 & Ubuntu 24.04 (Origin + Iran Edge Relay + Private Repo Updater).
+# Supports Debian 12/13 & Ubuntu 24.04 (Origin + Iran Edge Relay + GitHub Auto-Updater).
 set -euo pipefail
 
 # -----------------------------------------------------------------------------
@@ -86,7 +86,7 @@ Options:
   --branch NAME           Git branch to track (default: ${DEFAULT_BRANCH})
   --repo-dir DIR          Local git mirror directory (default: ${DEFAULT_REPO_DIR})
   --source-url URL        Custom git remote URL or local repo path (overrides --repo)
-  --github-token TOKEN    GitHub PAT for private repo clone/update (stored 0600 if saved)
+  --github-token TOKEN    Optional GitHub PAT for private forks/mirrors (stored 0600 if saved)
   --non-interactive, -y   Run without TTY prompts using flags/defaults
   --dry-run               Inspect environment without modifying anything
   --tui-preview           Render the interactive TUI dashboard preview safely
@@ -724,7 +724,7 @@ render_tui_preview() {
 }
 
 # -----------------------------------------------------------------------------
-# GitHub Private Repo Auth, Mirror Sync, Rollback & Auto-Update Engine
+# GitHub Sync, Optional Auth, Rollback & Auto-Update Engine
 # -----------------------------------------------------------------------------
 b64_single_line() {
   printf '%s' "$1" | base64 | tr -d '\n\r'
@@ -799,7 +799,7 @@ sync_repo_source() {
     fi
     if ! git_with_auth "${url}" -C "${target_dir}" fetch --prune "${url}" "${REPO_BRANCH}" >/dev/null 2>&1; then
       if [[ -z "${GITHUB_TOKEN}" && "${NON_INTERACTIVE}" -eq 0 && "${url}" == https://* ]]; then
-        warn "Git fetch from private repository failed without credentials."
+        warn "Git fetch failed without credentials (required if using a private fork)."
         prompt_secret "Enter GitHub Personal Access Token (PAT, repo read)" GITHUB_TOKEN
         if [[ -n "${GITHUB_TOKEN}" ]]; then
           git_with_auth "${url}" -C "${target_dir}" fetch --prune "${url}" "${REPO_BRANCH}"
@@ -833,7 +833,7 @@ sync_repo_source() {
   mkdir -p "$(dirname "${target_dir}")"
   if ! git_with_auth "${url}" clone --depth 1 --branch "${REPO_BRANCH}" "${url}" "${target_dir}" >/dev/null 2>&1; then
     if [[ -z "${GITHUB_TOKEN}" && "${NON_INTERACTIVE}" -eq 0 && "${url}" == https://* ]]; then
-      warn "Private repository clone requires a GitHub token (or SSH key)."
+      warn "Repository clone failed without credentials (required if using a private fork)."
       prompt_secret "Enter GitHub Personal Access Token (PAT, repo read)" GITHUB_TOKEN
       if [[ -n "${GITHUB_TOKEN}" ]]; then
         git_with_auth "${url}" clone --depth 1 --branch "${REPO_BRANCH}" "${url}" "${target_dir}"

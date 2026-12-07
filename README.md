@@ -72,30 +72,30 @@ curl -H "Authorization: Bearer mvk_YOUR_API_KEY" \
 
 ## One-Line `bash` Installation
 
-Because **`Metixpro/Space-Stream`** is a **private repository**, authenticate with a read-only GitHub Personal Access Token (PAT):
+Run the interactive TrueColor TUI installer directly on Debian 12/13 or Ubuntu 24.04:
 
 ### 1. Main Origin Server (Foreign VPS)
 
 ```bash
-GITHUB_TOKEN="YOUR_GITHUB_PAT" bash -c 'curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" https://raw.githubusercontent.com/Metixpro/Space-Stream/main/install.sh | sudo -E bash'
+curl -fsSL https://raw.githubusercontent.com/Metixpro/Space-Stream/main/install.sh | sudo bash
 ```
 
 ### 2. Edge Caching Relay Server (Iran / Edge VPS)
 
 ```bash
-GITHUB_TOKEN="YOUR_GITHUB_PAT" bash -c 'curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" https://raw.githubusercontent.com/Metixpro/Space-Stream/main/install.sh | sudo -E bash -s -- --relay'
+curl -fsSL https://raw.githubusercontent.com/Metixpro/Space-Stream/main/install.sh | sudo bash -s -- --relay
 ```
 
-> [!NOTE]
-> The installer uses ephemeral HTTP header authorization during `git clone`/`git fetch` and never writes your GitHub token into `.git/config`. If you opt in interactively (or pass `--github-token`), it saves the token strictly to `/etc/movra-stream-github.env` (`chmod 0600`, root-only) for seamless automated updates.
-
-### Alternative: SSH Clone Install
+### Alternative: Git Clone Install
 
 ```bash
-git clone git@github.com:Metixpro/Space-Stream.git /opt/movra-stream
+git clone https://github.com/Metixpro/Space-Stream.git /opt/movra-stream
 cd /opt/movra-stream
 sudo bash install.sh          # Launch full interactive TUI console
 ```
+
+> [!NOTE]
+> No GitHub token is needed for the public repository. If you deploy from a private fork or mirror, you can optionally pass `--github-token` / `GITHUB_TOKEN` (stored strictly in `/etc/movra-stream-github.env` with `chmod 0600`, never written to `.git/config`).
 
 ### Safe Inspection Before Modifying Anything
 
@@ -156,7 +156,7 @@ Send `/start` inside your private chat with the management bot (accessible stric
 
 ## Security & Systemd Hardening
 
-- Runtime configs (`/etc/movra-stream-bot/config.env`, `/etc/movra-stream-relay/relay.env`) and GitHub PAT env (`/etc/movra-stream-github.env`) are written atomically with `0600` permissions.
+- Runtime configs (`/etc/movra-stream-bot/config.env`, `/etc/movra-stream-relay/relay.env`) and optional GitHub token env (`/etc/movra-stream-github.env`) are written atomically with `0600` permissions.
 - Dynamically added stream bot tokens and API keys (`mvk_...`) are hashed (`SHA-256`) and encrypted at rest inside SQLite using `AES-256-GCM`.
 - Remote URL ingestion (`/api/v1/upload-url`) blocks private/loopback SSRF targets by default and enforces remaining byte quotas mid-stream.
 - All systemd units enforce `NoNewPrivileges=yes`, `PrivateTmp=yes`, `ProtectSystem=strict`, `ProtectHome=yes`, `LockPersonality=yes`, `MemoryDenyWriteExecute=yes`, `LimitNOFILE=65535`, and `TasksMax=65535`.
