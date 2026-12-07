@@ -7,7 +7,7 @@ set -euo pipefail
 # Defaults & runtime flags
 # -----------------------------------------------------------------------------
 APP_VERSION="2.1.0"
-DEFAULT_REPO="Metixpro/movra-stream"
+DEFAULT_REPO="Metixpro/Space-Stream"
 DEFAULT_BRANCH="main"
 DEFAULT_REPO_DIR="/opt/movra-stream"
 LOCAL_SCRIPT_DIR="/usr/local/lib/movra-stream"

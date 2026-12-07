@@ -72,18 +72,18 @@ curl -H "Authorization: Bearer mvk_YOUR_API_KEY" \
 
 ## One-Line `bash` Installation
 
-Because **`Metixpro/movra-stream`** is a **private repository**, authenticate with a read-only GitHub Personal Access Token (PAT):
+Because **`Metixpro/Space-Stream`** is a **private repository**, authenticate with a read-only GitHub Personal Access Token (PAT):
 
 ### 1. Main Origin Server (Foreign VPS)
 
 ```bash
-GITHUB_TOKEN="YOUR_GITHUB_PAT" bash -c 'curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" https://raw.githubusercontent.com/Metixpro/movra-stream/main/install.sh | sudo -E bash'
+GITHUB_TOKEN="YOUR_GITHUB_PAT" bash -c 'curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" https://raw.githubusercontent.com/Metixpro/Space-Stream/main/install.sh | sudo -E bash'
 ```
 
 ### 2. Edge Caching Relay Server (Iran / Edge VPS)
 
 ```bash
-GITHUB_TOKEN="YOUR_GITHUB_PAT" bash -c 'curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" https://raw.githubusercontent.com/Metixpro/movra-stream/main/install.sh | sudo -E bash -s -- --relay'
+GITHUB_TOKEN="YOUR_GITHUB_PAT" bash -c 'curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" https://raw.githubusercontent.com/Metixpro/Space-Stream/main/install.sh | sudo -E bash -s -- --relay'
 ```
 
 > [!NOTE]
@@ -92,7 +92,7 @@ GITHUB_TOKEN="YOUR_GITHUB_PAT" bash -c 'curl -fsSL -H "Authorization: Bearer $GI
 ### Alternative: SSH Clone Install
 
 ```bash
-git clone git@github.com:Metixpro/movra-stream.git /opt/movra-stream
+git clone git@github.com:Metixpro/Space-Stream.git /opt/movra-stream
 cd /opt/movra-stream
 sudo bash install.sh          # Launch full interactive TUI console
 ```
