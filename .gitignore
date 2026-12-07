@@ -9,7 +9,7 @@
 *.db-wal
 
 # Build outputs
-/movra-stream-bot
+/space-stream-bot
 /bin/
 /dist/
 /relay-data/

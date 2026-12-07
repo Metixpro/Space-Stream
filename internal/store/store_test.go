@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"movra-stream-bot/internal/media"
+	"space-stream-bot/internal/media"
 )
 
 func sampleFile(msgID int, name string) media.File {
@@ -26,7 +26,7 @@ func sampleFile(msgID int, name string) media.File {
 }
 
 func TestSettingsPersistAcrossRestart(t *testing.T) {
-	dbPath := filepath.Join(t.TempDir(), "movra.db")
+	dbPath := filepath.Join(t.TempDir(), "space-stream.db")
 	ctx := context.Background()
 
 	st, err := Open(dbPath)
@@ -67,7 +67,7 @@ func TestSettingsPersistAcrossRestart(t *testing.T) {
 }
 
 func TestFourExpiryModesIndependentIDsRevocationAndRestart(t *testing.T) {
-	dbPath := filepath.Join(t.TempDir(), "movra.db")
+	dbPath := filepath.Join(t.TempDir(), "space-stream.db")
 	ctx := context.Background()
 	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 
@@ -98,8 +98,8 @@ func TestFourExpiryModesIndependentIDsRevocationAndRestart(t *testing.T) {
 		t.Fatal("two links for the same message got the same ID")
 	}
 	// StreamURL must not expose channel ID, message ID, or shared secrets.
-	u := l1h.StreamURL("https://stream.example.com/movra-test")
-	if !strings.HasPrefix(u, "https://stream.example.com/movra-test/stream/") || !strings.HasSuffix(u, ".mkv") {
+	u := l1h.StreamURL("https://stream.example.com/space-test")
+	if !strings.HasPrefix(u, "https://stream.example.com/space-test/stream/") || !strings.HasSuffix(u, ".mkv") {
 		t.Fatalf("unexpected StreamURL: %s", u)
 	}
 	if strings.Contains(u, "1234567890") {
@@ -179,7 +179,7 @@ func TestFourExpiryModesIndependentIDsRevocationAndRestart(t *testing.T) {
 }
 
 func TestPublicBaseURLAdminsStatsAndRevokeAll(t *testing.T) {
-	dbPath := filepath.Join(t.TempDir(), "movra.db")
+	dbPath := filepath.Join(t.TempDir(), "space-stream.db")
 	ctx := context.Background()
 	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 
@@ -195,10 +195,10 @@ func TestPublicBaseURLAdminsStatsAndRevokeAll(t *testing.T) {
 	if err := st.SetPublicBaseURL(ctx, "ftp://bad"); err == nil {
 		t.Fatal("expected error for non-http PublicBaseURL")
 	}
-	if err := st.SetPublicBaseURL(ctx, "https://relay.iran.example.com/movra/"); err != nil {
+	if err := st.SetPublicBaseURL(ctx, "https://relay.iran.example.com/space/"); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := st.PublicBaseURL(ctx, "https://default.example.com"); err != nil || got != "https://relay.iran.example.com/movra" {
+	if got, err := st.PublicBaseURL(ctx, "https://default.example.com"); err != nil || got != "https://relay.iran.example.com/space" {
 		t.Fatalf("overridden PublicBaseURL = %q, %v", got, err)
 	}
 
@@ -250,7 +250,7 @@ func TestPublicBaseURLAdminsStatsAndRevokeAll(t *testing.T) {
 	}
 	defer st2.Close()
 
-	if got, err := st2.PublicBaseURL(ctx, "https://default.example.com"); err != nil || got != "https://relay.iran.example.com/movra" {
+	if got, err := st2.PublicBaseURL(ctx, "https://default.example.com"); err != nil || got != "https://relay.iran.example.com/space" {
 		t.Fatalf("PublicBaseURL after restart = %q, %v", got, err)
 	}
 	admins, err := st2.ExtraAllowedUsers(ctx)
@@ -286,7 +286,7 @@ func TestPublicBaseURLAdminsStatsAndRevokeAll(t *testing.T) {
 }
 
 func TestEncryptedStreamBotsRuntimeSettingsAndLinkCache(t *testing.T) {
-	dbPath := filepath.Join(t.TempDir(), "movra.db")
+	dbPath := filepath.Join(t.TempDir(), "space-stream.db")
 	ctx := context.Background()
 	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 

@@ -17,11 +17,11 @@ import (
 	"sync/atomic"
 	"time"
 
-	"movra-stream-bot/internal/blockstore"
-	"movra-stream-bot/internal/config"
-	"movra-stream-bot/internal/gateway"
-	"movra-stream-bot/internal/media"
-	"movra-stream-bot/internal/tgpool"
+	"space-stream-bot/internal/blockstore"
+	"space-stream-bot/internal/config"
+	"space-stream-bot/internal/gateway"
+	"space-stream-bot/internal/media"
+	"space-stream-bot/internal/tgpool"
 )
 
 const metaCacheMaxEntries = 10000
@@ -115,7 +115,7 @@ func (f *OriginFetcher) FetchBlock(ctx context.Context, _ int64, _ int, docID, b
 	}
 	req.Header.Set("Range", fmt.Sprintf("bytes=%d-%d", start, end))
 	if f.sharedSecret != "" {
-		req.Header.Set("X-Movra-Relay-Key", f.sharedSecret)
+		req.Header.Set("X-Space-Relay-Key", f.sharedSecret)
 	}
 
 	resp, err := f.http.Do(req)
@@ -235,7 +235,7 @@ func (s *Server) CheckOrigin(ctx context.Context) error {
 		return err
 	}
 	if s.fetcher.sharedSecret != "" {
-		req.Header.Set("X-Movra-Relay-Key", s.fetcher.sharedSecret)
+		req.Header.Set("X-Space-Relay-Key", s.fetcher.sharedSecret)
 	}
 	resp, err := s.fetcher.http.Do(req)
 	if err != nil {
@@ -328,7 +328,7 @@ func (s *Server) fetchMetaFromOrigin(ctx context.Context, rawToken string) (cach
 		return cachedMeta{}, err
 	}
 	if s.fetcher.sharedSecret != "" {
-		req.Header.Set("X-Movra-Relay-Key", s.fetcher.sharedSecret)
+		req.Header.Set("X-Space-Relay-Key", s.fetcher.sharedSecret)
 	}
 
 	resp, err := s.fetcher.http.Do(req)

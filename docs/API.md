@@ -1,4 +1,4 @@
-# Movra Stream — REST API Reference (`v2.1.0`)
+# Space Stream — REST API Reference (`v2.1.0`)
 
 Complete technical reference for automating video uploads, remote URL ingestion (movies, series episodes, hardsubbed/muxed files), stream link issuance, and quota monitoring without manual admin intervention.
 
@@ -10,12 +10,12 @@ Complete technical reference for automating video uploads, remote URL ingestion 
 sequenceDiagram
     autonumber
     participant Client as Automation Script / CMS
-    participant API as Movra Origin REST API (/api/v1)
+    participant API as Space Stream Origin REST API (/api/v1)
     participant Quota as SQLite Quota Engine
     participant TG as Private Telegram Channel (MTProto)
     participant Player as VLC / MX Player / Web Player
 
-    Client->>API: POST /api/v1/upload (or /upload-url) + Bearer mvk_...
+    Client->>API: POST /api/v1/upload (or /upload-url) + Bearer ssk_...
     API->>Quota: Authenticate Key (Check Ban, Freeze & Daily/Weekly/Monthly Limits)
     Quota-->>API: Authorized + Remaining Space/File/Reb Budget
     API->>TG: Upload Video via MTProto Pool & Cache Document Location
@@ -26,8 +26,8 @@ sequenceDiagram
 
 ### Key Capabilities
 - **Zero Manual Admin Upload:** Push local files (`multipart/form-data`) or remote HTTP/HTTPS URLs (`JSON`) directly to your private Telegram channel and receive an instant seekable stream URL.
-- **Pre-Flight & Streaming Quota Enforcement:** Before downloading remote files or buffering uploads, Movra checks remaining byte space (`Content-Length` + live stream byte counter), file count, and request count (`rebs`). Oversized transfers are aborted immediately with `HTTP 429` before exhausting server disk or bandwidth.
-- **Dynamic Endpoint & Key Controls in Telegram (`/api`):** Generate `mvk_...` keys, switch the API base domain or route prefix (default `/api/v1`) live without restarting, permanently **Ban** keys, temporarily **Freeze** keys until a specific timestamp, or configure **Daily / Weekly / Monthly** limits in both **Persian (`FA`)** and **English (`EN`)**.
+- **Pre-Flight & Streaming Quota Enforcement:** Before downloading remote files or buffering uploads, Space Stream checks remaining byte space (`Content-Length` + live stream byte counter), file count, and request count (`rebs`). Oversized transfers are aborted immediately with `HTTP 429` before exhausting server disk or bandwidth.
+- **Dynamic Endpoint & Key Controls in Telegram (`/api`):** Generate `ssk_...` keys, switch the API base domain or route prefix (default `/api/v1`) live without restarting, permanently **Ban** keys, temporarily **Freeze** keys until a specific timestamp, or configure **Daily / Weekly / Monthly** limits in both **Persian (`FA`)** and **English (`EN`)**.
 
 ---
 
@@ -40,18 +40,18 @@ https://<YOUR_PUBLIC_DOMAIN>/api/v1
 *(Both the base domain and the route prefix `/api/v1` can be changed live inside the Telegram management bot under **`/api` → `Change Endpoint`**.)*
 
 ### Authentication Headers
-Every endpoint (except `/health`) requires an active API key prefixed with `mvk_`. Pass the key using either header:
+Every endpoint (except `/health`) requires an active API key prefixed with `ssk_`. Pass the key using either header:
 
 ```http
-Authorization: Bearer mvk_YOUR_API_KEY
+Authorization: Bearer ssk_YOUR_API_KEY
 ```
 or:
 ```http
-X-API-Key: mvk_YOUR_API_KEY
+X-API-Key: ssk_YOUR_API_KEY
 ```
 
 ### Reverse Proxy Routing Requirement
-Ensure your reverse proxy forwards your configured API prefix (default `/api/*`) to Movra Origin (`127.0.0.1:8098`) with request buffering disabled so large video uploads stream cleanly without proxy timeouts:
+Ensure your reverse proxy forwards your configured API prefix (default `/api/*`) to Space Stream Origin (`127.0.0.1:8098`) with request buffering disabled so large video uploads stream cleanly without proxy timeouts:
 
 **Caddy (`Caddyfile`):**
 ```caddyfile
@@ -108,7 +108,7 @@ Check whether the API router is reachable and inspect the active route prefix. A
 ```json
 {
   "ok": true,
-  "service": "movra-stream-api",
+  "service": "space-stream-api",
   "api_prefix": "/api/v1"
 }
 ```
@@ -119,7 +119,7 @@ Check whether the API router is reachable and inspect the active route prefix. A
 Inspect the authenticated API key's metadata, active status, configured limits, and current daily/weekly/monthly/all-time usage counters. Consumes `1` request (`reb`).
 
 - **Method & Path:** `GET /api/v1/usage` *(alias: `GET /api/v1/me`)*
-- **Headers:** `Authorization: Bearer mvk_...`
+- **Headers:** `Authorization: Bearer ssk_...`
 - **Response (`200 OK`):**
 ```json
 {
@@ -127,7 +127,7 @@ Inspect the authenticated API key's metadata, active status, configured limits, 
   "key": {
     "id": "a1b2c3d4e5f60718",
     "name": "SiteAutoUploader",
-    "key_prefix": "mvk_9xK2Lm...8pQr",
+    "key_prefix": "ssk_9xK2Lm...8pQr",
     "banned": false,
     "limits": {
       "daily_requests": 100,
@@ -183,7 +183,7 @@ Upload a video file directly from your local machine, encoder, or backend server
 - **Example (`curl`):**
 ```bash
 curl -X POST "https://stream.example.com/api/v1/upload" \
-  -H "Authorization: Bearer mvk_YOUR_API_KEY" \
+  -H "Authorization: Bearer ssk_YOUR_API_KEY" \
   -F "file=@/media/Breaking.Bad.S01E01.1080p.mkv" \
   -F "caption=Breaking Bad S01E01 - 1080p" \
   -F "expiry=never"
@@ -212,7 +212,7 @@ curl -X POST "https://stream.example.com/api/v1/upload" \
 ---
 
 ### 4.4 Remote URL Auto-Ingest (`application/json`)
-Provide a direct HTTP/HTTPS URL to a video file (raw release or hardsubbed/muxed Persian-subtitle version). Movra downloads the file while enforcing byte quotas on the fly, pushes it to Telegram via MTProto, cleans up temporary disk storage immediately, and returns the stream URL.
+Provide a direct HTTP/HTTPS URL to a video file (raw release or hardsubbed/muxed Persian-subtitle version). Space Stream downloads the file while enforcing byte quotas on the fly, pushes it to Telegram via MTProto, cleans up temporary disk storage immediately, and returns the stream URL.
 
 - **Method & Path:** `POST /api/v1/upload-url`
 - **Content-Type:** `application/json`
@@ -229,7 +229,7 @@ Provide a direct HTTP/HTTPS URL to a video file (raw release or hardsubbed/muxed
 - **Example (`curl`):**
 ```bash
 curl -X POST "https://stream.example.com/api/v1/upload-url" \
-  -H "Authorization: Bearer mvk_YOUR_API_KEY" \
+  -H "Authorization: Bearer ssk_YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
     "url": "https://cdn.source.example/movies/Inception.2010.1080p.PersianSub.mp4",
@@ -276,7 +276,7 @@ Generate a stream link for a video already posted in your private Telegram chann
 - **Example (`curl`):**
 ```bash
 curl -X POST "https://stream.example.com/api/v1/links" \
-  -H "Authorization: Bearer mvk_YOUR_API_KEY" \
+  -H "Authorization: Bearer ssk_YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"message": "https://t.me/c/1234567890/42", "expiry": "2h"}'
 ```
@@ -300,7 +300,7 @@ Immediately invalidate a stream link so any subsequent player requests receive `
 - **Example (`curl`):**
 ```bash
 curl -X DELETE "https://stream.example.com/api/v1/links/x9Kp2LmN4qRsT6vW8yZ0aBcDeFgHiJkL" \
-  -H "Authorization: Bearer mvk_YOUR_API_KEY"
+  -H "Authorization: Bearer ssk_YOUR_API_KEY"
 ```
 - **Response (`200 OK`):**
 ```json
@@ -332,7 +332,7 @@ All errors return structured JSON:
 | HTTP Status | `error` Code | Meaning |
 | :--- | :--- | :--- |
 | `400 Bad Request` | `bad_request`, `invalid_url`, `not_a_video`, `invalid_expiry` | Malformed payload, unsupported URL, or non-video message. |
-| `401 Unauthorized` | `unauthorized`, `invalid_api_key` | Missing or unrecognized `mvk_...` API key. |
+| `401 Unauthorized` | `unauthorized`, `invalid_api_key` | Missing or unrecognized `ssk_...` API key. |
 | `403 Forbidden` | `api_key_banned` | The API key has been permanently banned by an admin. |
 | `404 Not Found` | `not_found` | Unknown API route or target link ID does not exist. |
 | `423 Locked` | `api_key_frozen` | The API key is temporarily frozen (`frozen_until` included in JSON). |
@@ -348,7 +348,7 @@ All errors return structured JSON:
 import requests
 
 API_BASE = "https://stream.example.com/api/v1"
-API_KEY = "mvk_YOUR_API_KEY"
+API_KEY = "ssk_YOUR_API_KEY"
 HEADERS = {"Authorization": f"Bearer {API_KEY}"}
 
 episodes = [

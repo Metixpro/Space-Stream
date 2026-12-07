@@ -16,10 +16,10 @@ import (
 	"testing"
 	"time"
 
-	"movra-stream-bot/internal/blockstore"
-	"movra-stream-bot/internal/media"
-	"movra-stream-bot/internal/store"
-	"movra-stream-bot/internal/tgpool"
+	"space-stream-bot/internal/blockstore"
+	"space-stream-bot/internal/media"
+	"space-stream-bot/internal/store"
+	"space-stream-bot/internal/tgpool"
 )
 
 type fakeFetcher struct {
@@ -91,7 +91,7 @@ type harness struct {
 func newHarness(t *testing.T, size int64, cacheCap int64, readahead int, basePath string) *harness {
 	t.Helper()
 	dir := t.TempDir()
-	dbPath := filepath.Join(dir, "movra.db")
+	dbPath := filepath.Join(dir, "space-stream.db")
 	db, err := store.Open(dbPath)
 	if err != nil {
 		t.Fatal(err)
@@ -184,10 +184,10 @@ func (h *harness) do(t *testing.T, method, targetURL, rangeHeader string) (*http
 
 func TestWholeFileHeadAndRanges(t *testing.T) {
 	size := 3*media.BlockSize + 1234
-	h := newHarness(t, size, 1<<30, 0, "/movra-test")
+	h := newHarness(t, size, 1<<30, 0, "/space-test")
 
 	// HEAD must return metadata with zero Telegram calls.
-	headRes, headBody := h.do(t, http.MethodHead, h.link.StreamURL(h.srv.URL+"/movra-test"), "")
+	headRes, headBody := h.do(t, http.MethodHead, h.link.StreamURL(h.srv.URL+"/space-test"), "")
 	if headRes.StatusCode != http.StatusOK || headRes.ContentLength != size || len(headBody) != 0 {
 		t.Fatalf("HEAD status=%d len=%d body=%d", headRes.StatusCode, headRes.ContentLength, len(headBody))
 	}
@@ -215,7 +215,7 @@ func TestWholeFileHeadAndRanges(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			res, body := h.do(t, http.MethodGet, h.link.StreamURL(h.srv.URL+"/movra-test"), tc.rng)
+			res, body := h.do(t, http.MethodGet, h.link.StreamURL(h.srv.URL+"/space-test"), tc.rng)
 			if res.StatusCode != http.StatusPartialContent {
 				t.Fatalf("status=%d want 206", res.StatusCode)
 			}
@@ -420,7 +420,7 @@ func TestCacheCapConcurrencyTelegramErrorsAndDisconnectCancel(t *testing.T) {
 
 func TestStreamLimitEdgeCacheMetricsAndHighConcurrency(t *testing.T) {
 	dir := t.TempDir()
-	db, err := store.Open(filepath.Join(dir, "movra.db"))
+	db, err := store.Open(filepath.Join(dir, "space-stream.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

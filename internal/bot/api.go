@@ -1,5 +1,5 @@
 // Package bot implements the bilingual (Persian/English) Telegram management bot
-// for Movra Stream Bot using the Telegram Bot API over HTTPS long polling.
+// for Space Stream Bot using the Telegram Bot API over HTTPS long polling.
 package bot
 
 import (
@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"movra-stream-bot/internal/config"
+	"space-stream-bot/internal/config"
 )
 
 var (

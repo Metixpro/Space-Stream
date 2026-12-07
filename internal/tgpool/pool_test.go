@@ -14,8 +14,8 @@ import (
 
 	"github.com/gotd/td/tgerr"
 
-	"movra-stream-bot/internal/config"
-	"movra-stream-bot/internal/media"
+	"space-stream-bot/internal/config"
+	"space-stream-bot/internal/media"
 )
 
 type fakeWorker struct {
@@ -198,7 +198,7 @@ func TestVerifyChannelAndMessage(t *testing.T) {
 	okBot := &fakeWorker{
 		id: 1,
 		onVerify: func(_ context.Context, ch int64, msg int) (string, media.Message, error) {
-			return "Movra Vault", media.Message{ID: msg, ChannelID: ch, Exists: true, IsVideo: true}, nil
+			return "Space Vault", media.Message{ID: msg, ChannelID: ch, Exists: true, IsVideo: true}, nil
 		},
 	}
 	deniedBot := &fakeWorker{
@@ -212,14 +212,14 @@ func TestVerifyChannelAndMessage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.ChannelTitle != "Movra Vault" || res.ReadyBots != 2 || res.AccessibleBots != 1 {
+	if res.ChannelTitle != "Space Vault" || res.ReadyBots != 2 || res.AccessibleBots != 1 {
 		t.Fatalf("unexpected verify result: %+v", res)
 	}
 
 	missingMsgBot := &fakeWorker{
 		id: 3,
 		onVerify: func(_ context.Context, ch int64, msg int) (string, media.Message, error) {
-			return "Movra Vault", media.Message{ID: msg, ChannelID: ch, Exists: false}, nil
+			return "Space Vault", media.Message{ID: msg, ChannelID: ch, Exists: false}, nil
 		},
 	}
 	if _, err := testPool(t, 1, missingMsgBot).VerifyChannelAndMessage(testCtx(t), 555, 999); !errors.Is(err, ErrMessageNotFound) {

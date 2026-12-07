@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Movra Stream Bot — Debian 13 installer (supports both production and isolated staging installs).
+# Space Stream Bot — Debian 13 installer (supports both production and isolated staging installs).
 # Does NOT touch existing services, data directories, or live Caddy routes.
 set -euo pipefail
 
-SERVICE_NAME="movra-stream-bot"
-SYS_USER="movra-stream"
-BIN_PATH="/usr/local/bin/movra-stream-bot"
-CONFIG_DIR="/etc/movra-stream-bot"
-DATA_DIR="/var/lib/movra-stream-bot"
+SERVICE_NAME="space-stream-bot"
+SYS_USER="space-stream"
+BIN_PATH="/usr/local/bin/space-stream-bot"
+CONFIG_DIR="/etc/space-stream-bot"
+DATA_DIR="/var/lib/space-stream-bot"
 LISTEN_ADDR="127.0.0.1:8098"
 SRC_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 BINARY_SOURCE=""
@@ -18,21 +18,21 @@ usage() {
 Usage: sudo bash deploy/install-debian13.sh [options]
 
 Options:
-  --service-name NAME   systemd service name (default: movra-stream-bot)
-  --user NAME           system user/group (default: movra-stream)
-  --bin PATH            installed binary path (default: /usr/local/bin/movra-stream-bot)
+  --service-name NAME   systemd service name (default: space-stream-bot)
+  --user NAME           system user/group (default: space-stream)
+  --bin PATH            installed binary path (default: /usr/local/bin/space-stream-bot)
   --binary-source PATH  copy an already built binary instead of running 'go build'
-  --config-dir DIR      config directory (default: /etc/movra-stream-bot)
-  --data-dir DIR        data directory (default: /var/lib/movra-stream-bot)
+  --config-dir DIR      config directory (default: /etc/space-stream-bot)
+  --data-dir DIR        data directory (default: /var/lib/space-stream-bot)
   --listen ADDR         default LISTEN_ADDR in sample note (default: 127.0.0.1:8098)
   --skip-build          reuse existing binary at --bin
   -h, --help            show this help
 
 Example (isolated staging instance):
   sudo bash deploy/install-debian13.sh \\
-    --service-name movra-stream-bot-staging \\
-    --config-dir /etc/movra-stream-bot-staging \\
-    --data-dir /var/lib/movra-stream-bot-staging \\
+    --service-name space-stream-bot-staging \\
+    --config-dir /etc/space-stream-bot-staging \\
+    --data-dir /var/lib/space-stream-bot-staging \\
     --listen 127.0.0.1:18098
 EOF
 }
@@ -78,17 +78,17 @@ elif [[ "${SKIP_BUILD}" -eq 0 ]]; then
     echo "Go compiler not found in PATH. Install Go or pass --binary-source PATH." >&2
     exit 1
   fi
-  BUILD_VER="${MOVRA_BUILD_VERSION:-2.1.0}"
-  BUILD_COMMIT="${MOVRA_BUILD_COMMIT:-}"
+  BUILD_VER="${SPACE_BUILD_VERSION:-2.1.0}"
+  BUILD_COMMIT="${SPACE_BUILD_COMMIT:-}"
   if [[ -z "${BUILD_COMMIT}" ]] && command -v git >/dev/null 2>&1 && git -C "${SRC_DIR}" rev-parse --short HEAD >/dev/null 2>&1; then
     BUILD_COMMIT="$(git -C "${SRC_DIR}" rev-parse --short HEAD)"
   fi
   BUILD_COMMIT="${BUILD_COMMIT:-dev}"
-  BUILD_DATE="${MOVRA_BUILD_DATE:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"
+  BUILD_DATE="${SPACE_BUILD_DATE:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"
   LDFLAGS="-s -w -X main.buildVersion=${BUILD_VER} -X main.buildCommit=${BUILD_COMMIT} -X main.buildDate=${BUILD_DATE}"
   TMP_BIN="$(mktemp)"
   trap 'rm -f "${TMP_BIN}"' EXIT
-  (cd "${SRC_DIR}" && CGO_ENABLED=0 go build -trimpath -ldflags "${LDFLAGS}" -o "${TMP_BIN}" ./cmd/movra-stream-bot)
+  (cd "${SRC_DIR}" && CGO_ENABLED=0 go build -trimpath -ldflags "${LDFLAGS}" -o "${TMP_BIN}" ./cmd/space-stream-bot)
   install -m 0755 "${TMP_BIN}" "${BIN_PATH}"
   rm -f "${TMP_BIN}"
 fi
@@ -102,7 +102,7 @@ install -m 0644 "${SRC_DIR}/.env.example" "${CONFIG_DIR}/config.env.example"
 UNIT_PATH="/etc/systemd/system/${SERVICE_NAME}.service"
 cat > "${UNIT_PATH}" <<EOF
 [Unit]
-Description=Movra Stream Bot (${SERVICE_NAME})
+Description=Space Stream Bot (${SERVICE_NAME})
 After=network-online.target
 Wants=network-online.target
 

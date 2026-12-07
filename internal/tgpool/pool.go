@@ -1,7 +1,7 @@
 // Package tgpool spreads MTProto file block reads and message lookups over a pool of stream bots.
 //
 // Derived from github.com/Aryan-mor/jellyfin-telegram (GPL-3.0) and modified for
-// Movra Stream Bot (2026-12-06).
+// Space Stream Bot (2026-12-06).
 package tgpool
 
 import (
@@ -17,8 +17,8 @@ import (
 
 	"github.com/gotd/td/tgerr"
 
-	"movra-stream-bot/internal/config"
-	"movra-stream-bot/internal/media"
+	"space-stream-bot/internal/config"
+	"space-stream-bot/internal/media"
 )
 
 const (

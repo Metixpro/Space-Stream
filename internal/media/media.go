@@ -1,7 +1,7 @@
-// Package media holds the core video file and Telegram message types for Movra Stream Bot.
+// Package media holds the core video file and Telegram message types for Space Stream Bot.
 //
 // Derived from github.com/Aryan-mor/jellyfin-telegram (GPL-3.0) and modified for
-// Movra Stream Bot (2026-12-06).
+// Space Stream Bot (2026-12-06).
 package media
 
 import (

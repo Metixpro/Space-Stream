@@ -1,5 +1,5 @@
 // Derived from github.com/Aryan-mor/jellyfin-telegram (GPL-3.0) and modified for
-// Movra Stream Bot (2026-12-06).
+// Space Stream Bot (2026-12-06).
 package gateway
 
 import (
@@ -7,7 +7,7 @@ import (
 	"errors"
 	"io"
 
-	"movra-stream-bot/internal/media"
+	"space-stream-bot/internal/media"
 )
 
 // sequentialBlocks is how many consecutive blocks a reader must consume before

@@ -1,4 +1,4 @@
-// Package store persists Movra Stream Bot settings and independent stream links in SQLite.
+// Package store persists Space Stream Bot settings and independent stream links in SQLite.
 package store
 
 import (
@@ -18,7 +18,7 @@ import (
 
 	_ "modernc.org/sqlite" // pure-Go SQLite driver (no CGO required)
 
-	"movra-stream-bot/internal/media"
+	"space-stream-bot/internal/media"
 )
 
 // ExpiryType identifies one of the four link validity modes.

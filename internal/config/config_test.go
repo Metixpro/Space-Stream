@@ -130,7 +130,7 @@ func TestWriteEnvFilePermissionsAndLoad(t *testing.T) {
 		"MANAGER_BOT_TOKEN": "10001:mgr_secret",
 		"STREAM_BOT_TOKENS": "20002:stream_secret_1,30003:stream_secret_2",
 		"ALLOWED_USER_IDS":  "555111,555222",
-		"PUBLIC_BASE_URL":   "https://stream.example.com/movra-test/",
+		"PUBLIC_BASE_URL":   "https://stream.example.com/space-test/",
 		"LISTEN_ADDR":       "127.0.0.1:18098",
 		"DATA_DIR":          filepath.Join(dir, "data"),
 		"CACHE_MAX_MB":      "256",
@@ -155,7 +155,7 @@ func TestWriteEnvFilePermissionsAndLoad(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load failed: %v", err)
 	}
-	if cfg.APIID != 123456 || cfg.BasePath() != "/movra-test" || cfg.CacheBytes != 256<<20 || cfg.RAMCacheBytes != 128<<20 || len(cfg.StreamBotTokens) != 2 {
+	if cfg.APIID != 123456 || cfg.BasePath() != "/space-test" || cfg.CacheBytes != 256<<20 || cfg.RAMCacheBytes != 128<<20 || len(cfg.StreamBotTokens) != 2 {
 		t.Fatalf("unexpected loaded config: %+v", cfg)
 	}
 	redacted := RedactSecrets("err calling https://api.telegram.org/bot10001:mgr_secret/getMe with hash_super_secret", cfg.Secrets()...)
@@ -199,7 +199,7 @@ func TestLoadSecretsFromCredentialsDirAndFileVars(t *testing.T) {
 	}, map[string]string{
 		"TELEGRAM_API_ID":  "123456",
 		"ALLOWED_USER_IDS": "555111222",
-		"PUBLIC_BASE_URL":  "https://stream.example.com/movra-test",
+		"PUBLIC_BASE_URL":  "https://stream.example.com/space-test",
 		"LISTEN_ADDR":      "127.0.0.1:18098",
 		"DATA_DIR":         filepath.Join(dir, "data"),
 	}); err != nil {

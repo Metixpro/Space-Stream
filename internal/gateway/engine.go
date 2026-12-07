@@ -3,7 +3,7 @@
 // when all players disconnect.
 //
 // Derived from github.com/Aryan-mor/jellyfin-telegram (GPL-3.0) and modified for
-// Movra Stream Bot (2026-12-06).
+// Space Stream Bot (2026-12-06).
 package gateway
 
 import (
@@ -12,8 +12,8 @@ import (
 	"sync"
 	"time"
 
-	"movra-stream-bot/internal/blockstore"
-	"movra-stream-bot/internal/media"
+	"space-stream-bot/internal/blockstore"
+	"space-stream-bot/internal/media"
 )
 
 const fetchTimeout = 2 * time.Minute

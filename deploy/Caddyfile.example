@@ -1,4 +1,4 @@
-# Movra Stream Bot — Caddy HTTPS Reverse Proxy Examples
+# Space Stream Bot — Caddy HTTPS Reverse Proxy Examples
 #
 # One fixed HTTPS route is all that is ever needed.
 # Issuing or revoking video links inside the Telegram bot NEVER requires sudo,
@@ -6,7 +6,7 @@
 
 # ---------------------------------------------------------------------------
 # Option A (Recommended): Dedicated subdomain
-# Set PUBLIC_BASE_URL=https://stream.example.com in /etc/movra-stream-bot/config.env
+# Set PUBLIC_BASE_URL=https://stream.example.com in /etc/space-stream-bot/config.env
 # ---------------------------------------------------------------------------
 stream.example.com {
 	# Avoid logging stream paths if you prefer extra privacy in access logs.
@@ -42,12 +42,12 @@ stream.example.com {
 
 # ---------------------------------------------------------------------------
 # Option B: Isolated reversible path prefix on an existing site (for staging/testing)
-# Set PUBLIC_BASE_URL=https://example.com/movra-test in your staging config.env
+# Set PUBLIC_BASE_URL=https://example.com/space-test in your staging config.env
 # Drop this block inside your existing site block (or import from a separate file)
 # WITHOUT modifying any live routes. Remove the single block/import to revert.
 # ---------------------------------------------------------------------------
 # example.com {
-# 	handle_path /movra-test/* {
+# 	handle_path /space-test/* {
 # 		reverse_proxy 127.0.0.1:18098 {
 # 			flush_interval -1
 # 			transport http {

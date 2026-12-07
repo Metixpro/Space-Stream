@@ -9,10 +9,10 @@ import (
 	"path/filepath"
 	"time"
 
-	"movra-stream-bot/internal/bot"
-	"movra-stream-bot/internal/config"
-	"movra-stream-bot/internal/store"
-	"movra-stream-bot/internal/tgpool"
+	"space-stream-bot/internal/bot"
+	"space-stream-bot/internal/config"
+	"space-stream-bot/internal/store"
+	"space-stream-bot/internal/tgpool"
 )
 
 func runCheck(ctx context.Context, cfg config.Config, args []string, log *slog.Logger) error {
@@ -65,7 +65,7 @@ func runCheck(ctx context.Context, cfg config.Config, args []string, log *slog.L
 
 	// 3. Optionally verify channel + sample message if configured and requested.
 	channelID := cfg.InitialChannelID
-	if st, openErr := store.Open(filepath.Join(cfg.DataDir, "movra.db")); openErr == nil {
+	if st, openErr := store.Open(filepath.Join(cfg.DataDir, "space-stream.db")); openErr == nil {
 		defer st.Close()
 		if ch, ok, _ := st.Channel(checkCtx); ok {
 			channelID = ch.ID

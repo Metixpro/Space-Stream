@@ -10,12 +10,12 @@ import (
 	"path/filepath"
 	"time"
 
-	"movra-stream-bot/internal/blockstore"
-	"movra-stream-bot/internal/bot"
-	"movra-stream-bot/internal/config"
-	"movra-stream-bot/internal/gateway"
-	"movra-stream-bot/internal/store"
-	"movra-stream-bot/internal/tgpool"
+	"space-stream-bot/internal/blockstore"
+	"space-stream-bot/internal/bot"
+	"space-stream-bot/internal/config"
+	"space-stream-bot/internal/gateway"
+	"space-stream-bot/internal/store"
+	"space-stream-bot/internal/tgpool"
 )
 
 func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
@@ -26,7 +26,7 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		return fmt.Errorf("create DATA_DIR: %w", err)
 	}
 
-	st, err := store.Open(filepath.Join(cfg.DataDir, "movra.db"))
+	st, err := store.Open(filepath.Join(cfg.DataDir, "space-stream.db"))
 	if err != nil {
 		return fmt.Errorf("open database: %w", err)
 	}

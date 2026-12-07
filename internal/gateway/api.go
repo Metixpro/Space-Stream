@@ -15,9 +15,9 @@ import (
 	"strings"
 	"time"
 
-	"movra-stream-bot/internal/config"
-	"movra-stream-bot/internal/media"
-	"movra-stream-bot/internal/store"
+	"space-stream-bot/internal/config"
+	"space-stream-bot/internal/media"
+	"space-stream-bot/internal/store"
 )
 
 // MediaUploader abstracts Telegram channel inspection and video upload for the HTTP API.
@@ -75,7 +75,7 @@ func (s *server) serveAPI(w http.ResponseWriter, r *http.Request, subPath string
 	if subPath == "/health" && r.Method == http.MethodGet {
 		writeJSON(w, http.StatusOK, map[string]any{
 			"ok":         true,
-			"service":    "movra-stream-api",
+			"service":    "space-stream-api",
 			"api_prefix": s.apiPrefix(r.Context()),
 		})
 		return
@@ -88,7 +88,7 @@ func (s *server) serveAPI(w http.ResponseWriter, r *http.Request, subPath string
 
 	rawKey := extractAPIKey(r)
 	if rawKey == "" {
-		writeJSONError(w, http.StatusUnauthorized, "unauthorized", "missing API key (use Authorization: Bearer mvk_... or X-API-Key)")
+		writeJSONError(w, http.StatusUnauthorized, "unauthorized", "missing API key (use Authorization: Bearer ssk_... or X-API-Key)")
 		return
 	}
 
@@ -241,7 +241,7 @@ func (s *server) handleAPIUploadMultipart(w http.ResponseWriter, r *http.Request
 		if field == "file" {
 			gotFile = true
 			origName = part.FileName()
-			tmpFile, cErr := os.CreateTemp("", "movra-api-up-*.bin")
+			tmpFile, cErr := os.CreateTemp("", "space-api-up-*.bin")
 			if cErr != nil {
 				part.Close()
 				writeJSONError(w, http.StatusInternalServerError, "internal_error", cErr.Error())
@@ -406,7 +406,7 @@ func (s *server) handleAPIUploadURL(w http.ResponseWriter, r *http.Request, apiK
 		return
 	}
 
-	tmpFile, err := os.CreateTemp("", "movra-api-url-*.bin")
+	tmpFile, err := os.CreateTemp("", "space-api-url-*.bin")
 	if err != nil {
 		writeJSONError(w, http.StatusInternalServerError, "internal_error", err.Error())
 		return

@@ -1,4 +1,4 @@
-Movra Stream Bot
+Space Stream Bot
 Licensed under the GNU General Public License v3.0 (see LICENSE).
 
 Upstream Attribution & Modification Notice (GPL-3.0 Section 5a):
@@ -9,7 +9,7 @@ This software is a derivative work based on jellyfin-telegram:
 
 Date of modification: 2026-12-06
 
-Summary of changes for Movra Stream Bot:
+Summary of changes for Space Stream Bot:
 - Retained and hardened the MTProto file block reader (internal/tgpool),
   size-capped 1 MiB LRU disk cache (internal/blockstore), and HTTP Range
   streaming engine (internal/gateway).
@@ -22,4 +22,4 @@ Summary of changes for Movra Stream Bot:
   per-file stream link IDs stored in SQLite with four expiry modes (1h, 2h,
   custom, and true SQL NULL no-expiry) and per-link revocation.
 - Added a private-chat-only, numeric-ID-restricted bilingual (FA/EN) Telegram
-  management bot and one-time local CLI secret setup (`movra-stream-bot init`).
+  management bot and one-time local CLI secret setup (`space-stream-bot init`).

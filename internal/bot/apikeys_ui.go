@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"movra-stream-bot/internal/config"
-	"movra-stream-bot/internal/store"
+	"space-stream-bot/internal/config"
+	"space-stream-bot/internal/store"
 )
 
 const apiKeysPerPage = 5

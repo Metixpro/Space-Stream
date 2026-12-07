@@ -1,12 +1,12 @@
-# Movra Stream Bot — Iran Relay (Caddy Unbuffered Reverse Proxy)
+# Space Stream Bot — Iran Relay (Caddy Unbuffered Reverse Proxy)
 #
 # Use this Caddyfile on a domestic (Iran) VPS that sits in front of your foreign
-# Movra Stream Bot server so users in Iran can stream in VLC / MX Player without VPN
+# Space Stream Bot server so users in Iran can stream in VLC / MX Player without VPN
 # (as long as the Iran datacenter retains connectivity to the origin server).
 #
 # Setup:
 #   1. Replace `dl.example.ir` with your Iran server's domain (DNS A record -> Iran VPS IP).
-#   2. Replace `ORIGIN_HTTPS_OR_IP` with your foreign Movra server origin
+#   2. Replace `ORIGIN_HTTPS_OR_IP` with your foreign Space Stream server origin
 #      (e.g. https://origin.example.com or http://203.0.113.10:8098 if firewalled to Iran IP).
 #   3. Reload Caddy on the Iran server:
 #        sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy

@@ -1,8 +1,8 @@
-// Package config loads and validates Movra Stream Bot configuration and handles
+// Package config loads and validates Space Stream Bot configuration and handles
 // Telegram channel/message reference normalization and secret redaction.
 //
 // Derived from github.com/Aryan-mor/jellyfin-telegram (GPL-3.0) and modified for
-// Movra Stream Bot (2026-12-06).
+// Space Stream Bot (2026-12-06).
 package config
 
 import (
@@ -26,7 +26,7 @@ var (
 	ErrInvalidMessageRef = errors.New("invalid message link or ID")
 )
 
-// Config holds the runtime configuration for Movra Stream Bot.
+// Config holds the runtime configuration for Space Stream Bot.
 type Config struct {
 	APIID           int
 	APIHash         string
@@ -515,7 +515,7 @@ func WriteEnvFile(path string, orderedKeys []string, values map[string]string) e
 		return fmt.Errorf("create config directory: %w", err)
 	}
 	var b strings.Builder
-	b.WriteString("# Movra Stream Bot configuration (restricted permissions 0600; never commit to Git)\n")
+	b.WriteString("# Space Stream Bot configuration (restricted permissions 0600; never commit to Git)\n")
 	for _, k := range orderedKeys {
 		v := strings.TrimSpace(values[k])
 		v = strings.ReplaceAll(v, "\n", "")
@@ -526,7 +526,7 @@ func WriteEnvFile(path string, orderedKeys []string, values map[string]string) e
 		b.WriteByte('\n')
 	}
 
-	tmp, err := os.CreateTemp(dir, ".movra-env-*.tmp")
+	tmp, err := os.CreateTemp(dir, ".space-env-*.tmp")
 	if err != nil {
 		return err
 	}

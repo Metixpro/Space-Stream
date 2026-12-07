@@ -1,5 +1,5 @@
 // Package relay implements an unbuffered, high-concurrency Edge Caching Relay
-// for Movra Stream Bot that streams and caches 1 MiB video blocks from a
+// for Space Stream Bot that streams and caches 1 MiB video blocks from a
 // foreign Origin server over HTTPS without requiring Telegram credentials or VPN.
 package relay
 
@@ -15,7 +15,7 @@ import (
 	"github.com/joho/godotenv"
 )
 
-// Config holds runtime configuration for a Movra Edge Relay node.
+// Config holds runtime configuration for a Space Edge Relay node.
 type Config struct {
 	OriginURL          string
 	ListenAddr         string

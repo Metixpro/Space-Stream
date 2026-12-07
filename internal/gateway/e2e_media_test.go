@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"movra-stream-bot/internal/blockstore"
-	"movra-stream-bot/internal/media"
-	"movra-stream-bot/internal/store"
+	"space-stream-bot/internal/blockstore"
+	"space-stream-bot/internal/media"
+	"space-stream-bot/internal/store"
 )
 
 // TestRealMKVAndMP4StreamingAndSeekWithFFmpeg generates real legal MKV and MP4 videos
@@ -67,7 +67,7 @@ func TestRealMKVAndMP4StreamingAndSeekWithFFmpeg(t *testing.T) {
 	}
 	fetcher := &multiDocFetcher{docs: filesByDoc}
 
-	dbPath := filepath.Join(dir, "movra.db")
+	dbPath := filepath.Join(dir, "space-stream.db")
 	db, err := store.Open(dbPath)
 	if err != nil {
 		t.Fatal(err)
@@ -78,7 +78,7 @@ func TestRealMKVAndMP4StreamingAndSeekWithFFmpeg(t *testing.T) {
 	}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	engine := NewEngine(cache, fetcher, log)
-	srv := httptest.NewServer(Handler(engine, db, Options{BasePath: "/movra-test", Readahead: 2}, log))
+	srv := httptest.NewServer(Handler(engine, db, Options{BasePath: "/space-test", Readahead: 2}, log))
 	defer srv.Close()
 
 	now := time.Now().UTC()
@@ -113,8 +113,8 @@ func TestRealMKVAndMP4StreamingAndSeekWithFFmpeg(t *testing.T) {
 		url  string
 		mime string
 	}{
-		{"MP4 document", mp4Link.StreamURL(srv.URL + "/movra-test"), "video/mp4"},
-		{"MKV document", mkvLink.StreamURL(srv.URL + "/movra-test"), "video/x-matroska"},
+		{"MP4 document", mp4Link.StreamURL(srv.URL + "/space-test"), "video/mp4"},
+		{"MKV document", mkvLink.StreamURL(srv.URL + "/space-test"), "video/x-matroska"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			// Verify HEAD Content-Type & Accept-Ranges.
@@ -143,7 +143,7 @@ func TestRealMKVAndMP4StreamingAndSeekWithFFmpeg(t *testing.T) {
 
 	// Wait for real-clock 2s expiry on mkvLink and verify it returns 410 Gone, while mp4Link (never) stays 200.
 	time.Sleep(2200 * time.Millisecond)
-	expRes, err := http.Head(mkvLink.StreamURL(srv.URL + "/movra-test"))
+	expRes, err := http.Head(mkvLink.StreamURL(srv.URL + "/space-test"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -161,10 +161,10 @@ func TestRealMKVAndMP4StreamingAndSeekWithFFmpeg(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db2.Close()
-	srv2 := httptest.NewServer(Handler(engine, db2, Options{BasePath: "/movra-test", Readahead: 2}, log))
+	srv2 := httptest.NewServer(Handler(engine, db2, Options{BasePath: "/space-test", Readahead: 2}, log))
 	defer srv2.Close()
 
-	stillOK, err := http.Head(mp4Link.StreamURL(srv2.URL + "/movra-test"))
+	stillOK, err := http.Head(mp4Link.StreamURL(srv2.URL + "/space-test"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -172,7 +172,7 @@ func TestRealMKVAndMP4StreamingAndSeekWithFFmpeg(t *testing.T) {
 	if stillOK.StatusCode != http.StatusOK {
 		t.Fatalf("never-expiring link after restart = %d, want 200", stillOK.StatusCode)
 	}
-	stillExp, err := http.Head(mkvLink.StreamURL(srv2.URL + "/movra-test"))
+	stillExp, err := http.Head(mkvLink.StreamURL(srv2.URL + "/space-test"))
 	if err != nil {
 		t.Fatal(err)
 	}

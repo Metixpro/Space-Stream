@@ -20,10 +20,10 @@ import (
 	"testing"
 	"time"
 
-	"movra-stream-bot/internal/blockstore"
-	"movra-stream-bot/internal/gateway"
-	"movra-stream-bot/internal/media"
-	"movra-stream-bot/internal/store"
+	"space-stream-bot/internal/blockstore"
+	"space-stream-bot/internal/gateway"
+	"space-stream-bot/internal/media"
+	"space-stream-bot/internal/store"
 )
 
 type sliceFetcher struct {

@@ -16,7 +16,7 @@ const secretPrefix = "v1:"
 // DeriveSecretKey derives a deterministic 32-byte AES-256-GCM key from server secrets
 // so dynamic bot tokens stored in SQLite remain encrypted at rest across restarts.
 func DeriveSecretKey(parts ...string) [32]byte {
-	return sha256.Sum256([]byte("movra-stream-bot:v1:" + strings.Join(parts, "\x00")))
+	return sha256.Sum256([]byte("space-stream-bot:v1:" + strings.Join(parts, "\x00")))
 }
 
 func encryptSecret(key [32]byte, plaintext string) (string, error) {

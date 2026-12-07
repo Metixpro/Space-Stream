@@ -1,4 +1,4 @@
-module movra-stream-bot
+module space-stream-bot
 
 go 1.26.0
 

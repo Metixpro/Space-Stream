@@ -1,4 +1,4 @@
-# Movra Stream Bot — Iran Edge Cache Proxy (Nginx slice 1m)
+# Space Stream Bot — Iran Edge Cache Proxy (Nginx slice 1m)
 # Use this on one or more high-bandwidth Iran VPS / Edge nodes in front of your
 # foreign Origin server to serve thousands of concurrent viewers without VPN.
 #
@@ -8,11 +8,11 @@
 #      Cache-Control: public, max-age=..., s-maxage=... (clamped to link expiry).
 #
 # Ensure cache directory exists before reloading Nginx:
-#   sudo mkdir -p /var/cache/nginx/movra && sudo chown www-data:www-data /var/cache/nginx/movra
+#   sudo mkdir -p /var/cache/nginx/space-stream && sudo chown www-data:www-data /var/cache/nginx/space-stream
 
-proxy_cache_path /var/cache/nginx/movra
+proxy_cache_path /var/cache/nginx/space-stream
     levels=1:2
-    keys_zone=movra_chunks:256m
+    keys_zone=space_chunks:256m
     max_size=200g
     inactive=12h
     use_temp_path=off;
@@ -47,7 +47,7 @@ server {
         # Cache video in uniform 1 MiB slices so byte-range seeks and thousands of
         # concurrent players share a single Origin fetch per 1 MiB chunk.
         slice 1m;
-        proxy_cache movra_chunks;
+        proxy_cache space_chunks;
         proxy_cache_key "$uri$slice_range";
         proxy_set_header Range $slice_range;
 

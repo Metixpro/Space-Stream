@@ -179,7 +179,7 @@ func NormalizeAPIPrefix(raw string) (string, error) {
 	return p, nil
 }
 
-// CreateAPIKey generates a random mvk_ API key, persists its hash and encrypted secret, and returns the plaintext once.
+// CreateAPIKey generates a random ssk_ API key, persists its hash and encrypted secret, and returns the plaintext once.
 func (s *Store) CreateAPIKey(ctx context.Context, p CreateAPIKeyParams) (APIKey, string, error) {
 	name := strings.TrimSpace(p.Name)
 	if name == "" {
@@ -200,7 +200,7 @@ func (s *Store) CreateAPIKey(ctx context.Context, p CreateAPIKeyParams) (APIKey,
 	if _, err := rand.Read(secRaw[:]); err != nil {
 		return APIKey{}, "", err
 	}
-	plain := "mvk_" + base64.RawURLEncoding.EncodeToString(secRaw[:])
+	plain := "ssk_" + base64.RawURLEncoding.EncodeToString(secRaw[:])
 	prefix := plain[:10] + "..." + plain[len(plain)-4:]
 	hash := hashAPIKey(plain)
 
@@ -257,7 +257,7 @@ func (s *Store) GetAPIKey(ctx context.Context, id string) (APIKey, error) {
 	return k, err
 }
 
-// RevealAPIKeySecret decrypts and returns the full mvk_ API key for authorized admins.
+// RevealAPIKeySecret decrypts and returns the full ssk_ API key for authorized admins.
 func (s *Store) RevealAPIKeySecret(ctx context.Context, id string) (string, error) {
 	var enc string
 	err := s.db.QueryRowContext(ctx, `SELECT key_enc FROM api_keys WHERE id = ?`, id).Scan(&enc)
@@ -332,7 +332,7 @@ func (s *Store) APIKeySummaryStats(ctx context.Context, now time.Time) (APIKeySu
 // AuthenticateAPIKey verifies a bearer/header secret and checks ban and temporary freeze status.
 func (s *Store) AuthenticateAPIKey(ctx context.Context, rawSecret string, now time.Time) (APIKey, error) {
 	secret := strings.TrimSpace(rawSecret)
-	if !strings.HasPrefix(secret, "mvk_") {
+	if !strings.HasPrefix(secret, "ssk_") {
 		return APIKey{}, ErrAPIKeyInvalid
 	}
 	row := s.db.QueryRowContext(ctx, `

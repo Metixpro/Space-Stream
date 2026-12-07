@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"movra-stream-bot/internal/config"
-	"movra-stream-bot/internal/media"
-	"movra-stream-bot/internal/store"
+	"space-stream-bot/internal/config"
+	"space-stream-bot/internal/media"
+	"space-stream-bot/internal/store"
 )
 
 type texts struct {
@@ -362,7 +362,7 @@ var catalogTexts = map[string]texts{
 		btnExpCustom: "زمان دلخواه",
 		btnExpNever:  "بدون انقضا",
 
-		menuTitle:        "<b>موورا استریم</b>",
+		menuTitle:        "<b>اسپیس استریم</b>",
 		menuChannelLabel: "کانال فعلی",
 		menuChannelUnset: "هنوز تنظیم نشده",
 		menuLinksLabel:   "لینک‌های فعال",
@@ -371,7 +371,7 @@ var catalogTexts = map[string]texts{
 		menuCacheLabel:   "کش دیسک",
 		menuDomainLabel:  "دامنه پخش",
 		menuHint:         "برای ساخت سریع لینک، پست ویدیو را از کانال فوروارد کنید یا لینک <code>t.me/c/...</code> بفرستید.",
-		helpBody:         "<b>راهنمای موورا استریم</b>\n\n• با فرستادن لینک <code>t.me/c/...</code>، شماره پیام، یا فوروارد پست از کانال، لینک مستقیم HTTPS برای VLC و MX Player ساخته می‌شود.\n• از بخش <code>/bots</code> می‌توانید هر تعداد بات استریم جدید بدون ری‌استارت اضافه کنید.\n• از بخش <code>/cache</code> می‌توانید سقف کش دیسک، کش رم و پیش‌خوانی را تنظیم کنید.\n\n<b>دستورها:</b>\n<code>/link</code> — ساخت لینک پخش\n<code>/links</code> — لیست و لغو لینک‌های فعال\n<code>/bots</code> — افزودن/حذف بات استریم و همزمانی\n<code>/cache</code> — مدیریت کش دیسک، کش رم و پیش‌خوانی\n<code>/settings</code> — کانال، دامنه/رله، کش لبه، سقف بیننده، مدیران و زبان\n<code>/status</code> — ترافیک زنده، بیننده‌ها، وضعیت بات‌ها و کش\n<code>/channel</code> — انتخاب کانال خصوصی\n<code>/cancel</code> — لغو مرحله فعلی",
+		helpBody:         "<b>راهنمای اسپیس استریم</b>\n\n• با فرستادن لینک <code>t.me/c/...</code>، شماره پیام، یا فوروارد پست از کانال، لینک مستقیم HTTPS برای VLC و MX Player ساخته می‌شود.\n• از بخش <code>/bots</code> می‌توانید هر تعداد بات استریم جدید بدون ری‌استارت اضافه کنید.\n• از بخش <code>/cache</code> می‌توانید سقف کش دیسک، کش رم و پیش‌خوانی را تنظیم کنید.\n\n<b>دستورها:</b>\n<code>/link</code> — ساخت لینک پخش\n<code>/links</code> — لیست و لغو لینک‌های فعال\n<code>/bots</code> — افزودن/حذف بات استریم و همزمانی\n<code>/cache</code> — مدیریت کش دیسک، کش رم و پیش‌خوانی\n<code>/settings</code> — کانال، دامنه/رله، کش لبه، سقف بیننده، مدیران و زبان\n<code>/status</code> — ترافیک زنده، بیننده‌ها، وضعیت بات‌ها و کش\n<code>/channel</code> — انتخاب کانال خصوصی\n<code>/cancel</code> — لغو مرحله فعلی",
 
 		langPrompt:  "زبان رابط ربات را انتخاب کنید:",
 		langUpdated: "زبان ربات روی <b>فارسی</b> ذخیره شد.",
@@ -434,7 +434,7 @@ var catalogTexts = map[string]texts{
 		domainActiveLabel: "آدرس فعال لینک‌ها",
 		domainDefLabel:    "پیش‌فرض سرور",
 		domainHint:        "اگر سرور رله داخل ایران دارید، آدرس HTTPS آن را اینجا بگذارید تا لینک‌های جدید با همان دامنه ساخته شوند (بدون ری‌استارت).",
-		domainPrompt:      "آدرس کامل پایه (مثل <code>https://dl.example.ir</code> یا <code>https://example.ir/movra</code>) را بفرستید:",
+		domainPrompt:      "آدرس کامل پایه (مثل <code>https://dl.example.ir</code> یا <code>https://example.ir/space</code>) را بفرستید:",
 		domainUpdated:     "دامنه پخش به‌روزرسانی شد:\n<code>%s</code>",
 		domainResetDone:   "دامنه پخش به آدرس پیش‌فرض سرور برگشت.",
 		domainInvalid:     "آدرس معتبر نیست. باید با <code>http://</code> یا <code>https://</code> شروع شود.",
@@ -642,7 +642,7 @@ var catalogTexts = map[string]texts{
 		btnExpCustom: "Custom",
 		btnExpNever:  "No Expiry",
 
-		menuTitle:        "<b>Movra Stream</b>",
+		menuTitle:        "<b>Space Stream</b>",
 		menuChannelLabel: "Channel",
 		menuChannelUnset: "Not set",
 		menuLinksLabel:   "Active links",
@@ -651,7 +651,7 @@ var catalogTexts = map[string]texts{
 		menuCacheLabel:   "Disk cache",
 		menuDomainLabel:  "Stream base",
 		menuHint:         "Send a <code>t.me/c/...</code> link, a message ID, or forward a channel video post here.",
-		helpBody:         "<b>Movra Stream Help</b>\n\n• Send a <code>t.me/c/...</code> link, message ID, or forward a channel post to generate a direct HTTPS URL for VLC and MX Player.\n• Use <code>/bots</code> to hot-add or remove stream bots without restarting.\n• Use <code>/cache</code> to resize Disk LRU and L1 RAM caches or adjust read-ahead live.\n\n<b>Commands:</b>\n<code>/link</code> — Create stream link\n<code>/links</code> — Manage & revoke active links\n<code>/bots</code> — Manage stream bot pool & concurrency\n<code>/cache</code> — Resize disk cache, RAM cache & read-ahead\n<code>/settings</code> — Channel, relay domain, edge cache, viewer limit, admins\n<code>/status</code> — Live bandwidth, viewers, bots, and cache metrics\n<code>/channel</code> — Set or switch private channel\n<code>/cancel</code> — Cancel current step",
+		helpBody:         "<b>Space Stream Help</b>\n\n• Send a <code>t.me/c/...</code> link, message ID, or forward a channel post to generate a direct HTTPS URL for VLC and MX Player.\n• Use <code>/bots</code> to hot-add or remove stream bots without restarting.\n• Use <code>/cache</code> to resize Disk LRU and L1 RAM caches or adjust read-ahead live.\n\n<b>Commands:</b>\n<code>/link</code> — Create stream link\n<code>/links</code> — Manage & revoke active links\n<code>/bots</code> — Manage stream bot pool & concurrency\n<code>/cache</code> — Resize disk cache, RAM cache & read-ahead\n<code>/settings</code> — Channel, relay domain, edge cache, viewer limit, admins\n<code>/status</code> — Live bandwidth, viewers, bots, and cache metrics\n<code>/channel</code> — Set or switch private channel\n<code>/cancel</code> — Cancel current step",
 
 		langPrompt:  "Choose interface language:",
 		langUpdated: "Interface language saved as <b>English</b>.",
@@ -714,7 +714,7 @@ var catalogTexts = map[string]texts{
 		domainActiveLabel: "Active base URL",
 		domainDefLabel:    "Server default",
 		domainHint:        "Point this to an Iran relay proxy URL (e.g. Caddy/Nginx) so newly issued links use that domain immediately without restarting.",
-		domainPrompt:      "Send the new base URL (e.g. <code>https://dl.example.ir</code> or <code>https://example.ir/movra</code>):",
+		domainPrompt:      "Send the new base URL (e.g. <code>https://dl.example.ir</code> or <code>https://example.ir/space</code>):",
 		domainUpdated:     "Stream base URL updated:\n<code>%s</code>",
 		domainResetDone:   "Stream base URL reset to server default.",
 		domainInvalid:     "Invalid URL. Must start with <code>http://</code> or <code>https://</code>.",

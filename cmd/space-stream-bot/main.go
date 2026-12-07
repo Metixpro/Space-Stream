@@ -1,8 +1,8 @@
-// Command movra-stream-bot serves direct HTTPS video streams from a private Telegram channel,
+// Command space-stream-bot serves direct HTTPS video streams from a private Telegram channel,
 // managed exclusively through a private Telegram bot.
 //
 // Derived from github.com/Aryan-mor/jellyfin-telegram (GPL-3.0) and modified for
-// Movra Stream Bot (2026-12-06).
+// Space Stream Bot (2026-12-06).
 package main
 
 import (
@@ -15,7 +15,7 @@ import (
 	"runtime"
 	"syscall"
 
-	"movra-stream-bot/internal/config"
+	"space-stream-bot/internal/config"
 )
 
 var (
@@ -24,7 +24,7 @@ var (
 	buildDate    = "unknown"
 )
 
-const usage = `Usage: movra-stream-bot [-env FILE] [-v] [-version] <command> [options]
+const usage = `Usage: space-stream-bot [-env FILE] [-v] [-version] <command> [options]
 
 Commands:
   serve    Run the Origin HTTP streaming gateway and Telegram management bot (default)
@@ -34,12 +34,12 @@ Commands:
   version  Print build version, commit, date, and Go runtime details
 
 Examples:
-  movra-stream-bot init -env /etc/movra-stream-bot/config.env
-  movra-stream-bot -env /etc/movra-stream-bot/config.env check
-  movra-stream-bot -env /etc/movra-stream-bot/config.env serve
-  movra-stream-bot -env /etc/movra-stream-relay/relay.env relay -check
-  movra-stream-bot -env /etc/movra-stream-relay/relay.env relay
-  movra-stream-bot version
+  space-stream-bot init -env /etc/space-stream-bot/config.env
+  space-stream-bot -env /etc/space-stream-bot/config.env check
+  space-stream-bot -env /etc/space-stream-bot/config.env serve
+  space-stream-bot -env /etc/space-stream-relay/relay.env relay -check
+  space-stream-bot -env /etc/space-stream-relay/relay.env relay
+  space-stream-bot version
 `
 
 func main() {
@@ -102,7 +102,7 @@ func main() {
 }
 
 func printVersion() {
-	fmt.Printf("movra-stream-bot %s (commit=%s built=%s go=%s %s/%s)\n",
+	fmt.Printf("space-stream-bot %s (commit=%s built=%s go=%s %s/%s)\n",
 		buildVersion, buildCommit, buildDate, runtime.Version(), runtime.GOOS, runtime.GOARCH)
 }
 

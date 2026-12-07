@@ -9,7 +9,7 @@ import (
 	"github.com/gotd/td/telegram/uploader"
 	"github.com/gotd/td/tg"
 
-	"movra-stream-bot/internal/media"
+	"space-stream-bot/internal/media"
 )
 
 // UploadVideo uploads a local video file directly into channelID via an active MTProto stream bot

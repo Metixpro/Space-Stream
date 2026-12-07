@@ -14,12 +14,12 @@ import (
 	"testing"
 	"time"
 
-	"movra-stream-bot/internal/blockstore"
-	"movra-stream-bot/internal/config"
-	"movra-stream-bot/internal/gateway"
-	"movra-stream-bot/internal/media"
-	"movra-stream-bot/internal/store"
-	"movra-stream-bot/internal/tgpool"
+	"space-stream-bot/internal/blockstore"
+	"space-stream-bot/internal/config"
+	"space-stream-bot/internal/gateway"
+	"space-stream-bot/internal/media"
+	"space-stream-bot/internal/store"
+	"space-stream-bot/internal/tgpool"
 )
 
 type recordedAPI struct {
@@ -31,7 +31,7 @@ type recordedAPI struct {
 }
 
 func (a *recordedAPI) GetMe(context.Context) (User, error) {
-	return User{ID: 999, IsBot: true, Username: "movra_test_bot"}, nil
+	return User{ID: 999, IsBot: true, Username: "space_test_bot"}, nil
 }
 func (a *recordedAPI) GetUpdates(context.Context, int64, int) ([]Update, error) { return nil, nil }
 func (a *recordedAPI) SendMessage(_ context.Context, req SendMessageRequest) (Message, error) {
@@ -99,7 +99,7 @@ func (f *fakeInspector) VerifyChannelAndMessage(_ context.Context, ch int64, msg
 	}
 	return tgpool.ChannelVerifyResult{
 		ChannelID:      ch,
-		ChannelTitle:   "Movra Private Archive",
+		ChannelTitle:   "Space Private Archive",
 		Message:        media.Message{ID: msg, ChannelID: ch, Exists: true},
 		ReadyBots:      2,
 		AccessibleBots: 2,
@@ -340,7 +340,7 @@ func TestParseCustomDuration(t *testing.T) {
 }
 
 func TestAccessControlPrivateChatAndNumericIDsOnly(t *testing.T) {
-	st, err := store.Open(filepath.Join(t.TempDir(), "movra.db"))
+	st, err := store.Open(filepath.Join(t.TempDir(), "space-stream.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -417,7 +417,7 @@ func TestAccessControlPrivateChatAndNumericIDsOnly(t *testing.T) {
 }
 
 func TestFullBotFlowChannelVerifyFourExpiriesRevokeAndRestart(t *testing.T) {
-	dbPath := filepath.Join(t.TempDir(), "movra.db")
+	dbPath := filepath.Join(t.TempDir(), "space-stream.db")
 	st, err := store.Open(dbPath)
 	if err != nil {
 		t.Fatal(err)
@@ -458,7 +458,7 @@ func TestFullBotFlowChannelVerifyFourExpiriesRevokeAndRestart(t *testing.T) {
 
 	mgr := NewManager(api, st, insp, Options{
 		AllowedUserIDs:  []int64{42},
-		PublicBaseURL:   "https://stream.example.com/movra",
+		PublicBaseURL:   "https://stream.example.com/space",
 		DefaultLanguage: "fa",
 		Now:             func() time.Time { return t0 },
 		Log:             slog.New(slog.NewTextHandler(io.Discard, nil)),
@@ -499,7 +499,7 @@ func TestFullBotFlowChannelVerifyFourExpiriesRevokeAndRestart(t *testing.T) {
 	insp.verifyFn = nil
 	privMsg("/channel https://t.me/c/777888/10")
 	ch, ok, _ := st.Channel(ctx)
-	if !ok || ch.ID != 777888 || ch.Title != "Movra Private Archive" {
+	if !ok || ch.ID != 777888 || ch.Title != "Space Private Archive" {
 		t.Fatalf("saved channel = %+v, ok=%v", ch, ok)
 	}
 
@@ -537,7 +537,7 @@ func TestFullBotFlowChannelVerifyFourExpiriesRevokeAndRestart(t *testing.T) {
 	nonce1 := extractNonce(api.lastSent().ReplyMarkup)
 	privCB("exp:" + nonce1 + ":1h")
 	issued1 := api.lastEdited().Text
-	if !strings.Contains(issued1, "https://stream.example.com/movra/stream/") ||
+	if !strings.Contains(issued1, "https://stream.example.com/space/stream/") ||
 		!strings.Contains(issued1, ".mkv") ||
 		!strings.Contains(issued1, "Anyone with this link can stream this file") {
 		t.Fatalf("unexpected 1h link message: %s", issued1)
@@ -602,7 +602,7 @@ func TestFullBotFlowChannelVerifyFourExpiriesRevokeAndRestart(t *testing.T) {
 	defer st2.Close()
 	mgr2 := NewManager(api, st2, insp, Options{
 		AllowedUserIDs:  []int64{42},
-		PublicBaseURL:   "https://stream.example.com/movra",
+		PublicBaseURL:   "https://stream.example.com/space",
 		DefaultLanguage: "fa",
 		Now:             func() time.Time { return t0 },
 		Log:             slog.New(slog.NewTextHandler(io.Discard, nil)),
@@ -619,7 +619,7 @@ func TestFullBotFlowChannelVerifyFourExpiriesRevokeAndRestart(t *testing.T) {
 }
 
 func TestSettingsRelayDomainAdminsStatusCacheClearRevokeAllAndForwards(t *testing.T) {
-	dbPath := filepath.Join(t.TempDir(), "movra.db")
+	dbPath := filepath.Join(t.TempDir(), "space-stream.db")
 	st, err := store.Open(dbPath)
 	if err != nil {
 		t.Fatal(err)
@@ -628,7 +628,7 @@ func TestSettingsRelayDomainAdminsStatusCacheClearRevokeAllAndForwards(t *testin
 	now := t0
 	ctx := context.Background()
 
-	if err := st.SetChannel(ctx, store.ChannelConfig{ID: 777888, Title: "Movra Vault"}); err != nil {
+	if err := st.SetChannel(ctx, store.ChannelConfig{ID: 777888, Title: "Space Vault"}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -648,7 +648,7 @@ func TestSettingsRelayDomainAdminsStatusCacheClearRevokeAllAndForwards(t *testin
 
 	mgr := NewManager(api, st, insp, Options{
 		AllowedUserIDs:  []int64{42},
-		PublicBaseURL:   "https://origin.example.com/movra",
+		PublicBaseURL:   "https://origin.example.com/space",
 		DefaultLanguage: "en",
 		Cache:           cache,
 		Now:             func() time.Time { return now },
@@ -673,7 +673,7 @@ func TestSettingsRelayDomainAdminsStatusCacheClearRevokeAllAndForwards(t *testin
 
 	// 1. Settings screen & relay domain override + reset.
 	privMsg(42, "/settings")
-	if !strings.Contains(api.lastSent().Text, "https://origin.example.com/movra") {
+	if !strings.Contains(api.lastSent().Text, "https://origin.example.com/space") {
 		t.Fatalf("settings did not show origin base URL: %s", api.lastSent().Text)
 	}
 	privCB(42, "menu:domain")
@@ -726,7 +726,7 @@ func TestSettingsRelayDomainAdminsStatusCacheClearRevokeAllAndForwards(t *testin
 
 	// Reset domain back to server default.
 	privCB(42, "domain:reset")
-	if mgr.currentBaseURL(ctx) != "https://origin.example.com/movra" {
+	if mgr.currentBaseURL(ctx) != "https://origin.example.com/space" {
 		t.Fatalf("domain reset failed: %s", mgr.currentBaseURL(ctx))
 	}
 
@@ -844,7 +844,7 @@ func TestBotAPIClientRedactsTokenAndHandlesConflictAndRateLimit(t *testing.T) {
 }
 
 func TestBotsCacheResizeEdgeLimitAndLiveStatusPanel(t *testing.T) {
-	dbPath := filepath.Join(t.TempDir(), "movra.db")
+	dbPath := filepath.Join(t.TempDir(), "space-stream.db")
 	st, err := store.Open(dbPath)
 	if err != nil {
 		t.Fatal(err)
@@ -1025,7 +1025,7 @@ func TestBotsCacheResizeEdgeLimitAndLiveStatusPanel(t *testing.T) {
 }
 
 func TestRelaysFleetHealthCheckRoundRobinAndAllPanelsBilingual(t *testing.T) {
-	dbPath := filepath.Join(t.TempDir(), "movra.db")
+	dbPath := filepath.Join(t.TempDir(), "space-stream.db")
 	st, err := store.Open(dbPath)
 	if err != nil {
 		t.Fatal(err)

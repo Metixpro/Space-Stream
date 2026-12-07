@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"movra-stream-bot/internal/config"
+	"space-stream-bot/internal/config"
 )
 
 func TestInitWritesRestrictedFileWithoutEchoingSecrets(t *testing.T) {
@@ -25,7 +25,7 @@ func TestInitWritesRestrictedFileWithoutEchoingSecrets(t *testing.T) {
 		secretMgr,
 		secretStrm1,
 		"987654321",
-		"https://stream.example.com/movra",
+		"https://stream.example.com/space",
 		"127.0.0.1:18098",
 		filepath.Join(dir, "data"),
 		"512",
@@ -59,7 +59,7 @@ func TestInitWritesRestrictedFileWithoutEchoingSecrets(t *testing.T) {
 	if err != nil {
 		t.Fatalf("config.Load on generated file failed: %v", err)
 	}
-	if cfg.APIID != 1234567 || cfg.PublicBaseURL != "https://stream.example.com/movra" || len(cfg.AllowedUserIDs) != 1 || cfg.AllowedUserIDs[0] != 987654321 {
+	if cfg.APIID != 1234567 || cfg.PublicBaseURL != "https://stream.example.com/space" || len(cfg.AllowedUserIDs) != 1 || cfg.AllowedUserIDs[0] != 987654321 {
 		t.Fatalf("unexpected loaded config: %+v", cfg)
 	}
 }

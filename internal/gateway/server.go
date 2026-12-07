@@ -1,5 +1,5 @@
 // Derived from github.com/Aryan-mor/jellyfin-telegram (GPL-3.0) and modified for
-// Movra Stream Bot (2026-12-06).
+// Space Stream Bot (2026-12-06).
 package gateway
 
 import (
@@ -14,9 +14,9 @@ import (
 	"strings"
 	"time"
 
-	"movra-stream-bot/internal/media"
-	"movra-stream-bot/internal/store"
-	"movra-stream-bot/internal/tgpool"
+	"space-stream-bot/internal/media"
+	"space-stream-bot/internal/store"
+	"space-stream-bot/internal/tgpool"
 )
 
 // LinkResolver resolves an independent random link ID into an active stream mapping.
@@ -26,7 +26,7 @@ type LinkResolver interface {
 
 // Options configures the HTTP streaming handler.
 type Options struct {
-	// BasePath is an optional URL prefix (e.g. "/movra-test"). When non-empty, both
+	// BasePath is an optional URL prefix (e.g. "/space-test"). When non-empty, both
 	// /stream/{token} and <BasePath>/stream/{token} are accepted so reverse proxies
 	// work whether or not they strip the prefix.
 	BasePath           string
@@ -43,7 +43,7 @@ type Options struct {
 	Now                func() time.Time
 }
 
-// Handler returns the HTTP routes for Movra Stream Bot.
+// Handler returns the HTTP routes for Space Stream Bot.
 // Only /healthz and /stream/{token} (plus optional BasePath equivalents) are exposed;
 // no shared gateway token, legacy /s/ routes, or web panel exist.
 func Handler(e *Engine, links LinkResolver, o Options, log *slog.Logger) http.Handler {
@@ -98,7 +98,7 @@ func (s *server) health(w http.ResponseWriter, _ *http.Request) {
 
 func (s *server) stream(w http.ResponseWriter, r *http.Request) {
 	if s.opts.RelayRequireSecret && s.opts.RelaySharedSecret != "" {
-		if subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Movra-Relay-Key")), []byte(s.opts.RelaySharedSecret)) != 1 {
+		if subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Space-Relay-Key")), []byte(s.opts.RelaySharedSecret)) != 1 {
 			http.Error(w, "forbidden", http.StatusForbidden)
 			return
 		}

@@ -1,4 +1,4 @@
-# راهنمای عیب‌یابی Movra Stream Bot
+# راهنمای عیب‌یابی Space Stream Bot
 
 این راهنما خطاهای رایج هنگام نصب، اتصال تلگرام، استریم HTTPS و تست با VLC / MX Player را پوشش می‌دهد. هنگام خواندن یا اشتراک‌گذاری لاگ‌ها هرگز فایل `config.env` یا توکن‌ها را نمایش ندهید.
 
@@ -6,16 +6,16 @@
 
 ```bash
 # وضعیت سرویس systemd
-sudo systemctl status movra-stream-bot
+sudo systemctl status space-stream-bot
 
 # آخرین لاگ‌های سرویس (بدون چاپ اسرار)
-sudo journalctl -u movra-stream-bot -n 100 --no-pager
+sudo journalctl -u space-stream-bot -n 100 --no-pager
 
 # بررسی سلامت HTTP محلی (باید HTTP 204 بدهد)
 curl -i http://127.0.0.1:8098/healthz
 
 # بررسی اعتبار تنظیمات، بات مدیریتی و اتصال MTProto بات‌های استریم
-sudo -u movra-stream /usr/local/bin/movra-stream-bot -env /etc/movra-stream-bot/config.env check
+sudo -u space-stream /usr/local/bin/space-stream-bot -env /etc/space-stream-bot/config.env check
 ```
 
 ## ۲. مشکلات ربات مدیریتی
@@ -62,7 +62,7 @@ curl -sS -D - -o /dev/null -H "Range: bytes=999999999999-" "$URL"
 
 - **شروع کند پخش یا پر شدن RAM پراکسی:** مطمئن شوید در Caddy گزینه `flush_interval -1` و `read_timeout 0` / `write_timeout 0` تنظیم شده است. (در Nginx نیز `proxy_buffering off;` و `proxy_request_buffering off;` لازم است؛ سرور به‌طور خودکار هدر `X-Accel-Buffering: no` را ارسال می‌کند.)
 - **خطای گواهی TLS در VLC / MX Player:** مطمئن شوید دامنه رکورد DNS معتبر دارد و Caddy گواهی Let's Encrypt معتبر گرفته است (`curl -I https://...` بدون `-k`).
-- **تنظیمات پس از ری‌استارت:** فایل دیتابیس در `${DATA_DIR}/movra.db` نگهداری می‌شود؛ بررسی کنید مالکیت پوشه `DATA_DIR` متعلق به کاربر سرویس (`movra-stream`) باشد و `ReadWritePaths` در واحد systemd به همان پوشه اشاره کند.
+- **تنظیمات پس از ری‌استارت:** فایل دیتابیس در `${DATA_DIR}/space-stream.db` نگهداری می‌شود؛ بررسی کنید مالکیت پوشه `DATA_DIR` متعلق به کاربر سرویس (`space-stream`) باشد و `ReadWritePaths` در واحد systemd به همان پوشه اشاره کند.
 
 ## ۵. مشکلات کش و دیسک
 

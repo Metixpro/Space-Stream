@@ -1,15 +1,15 @@
 [Unit]
-Description=Movra Stream Bot (Private Telegram Video HTTPS Streamer)
+Description=Space Stream Bot (Private Telegram Video HTTPS Streamer)
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-User=movra-stream
-Group=movra-stream
-WorkingDirectory=/var/lib/movra-stream-bot
-EnvironmentFile=/etc/movra-stream-bot/config.env
-ExecStart=/usr/local/bin/movra-stream-bot -env /etc/movra-stream-bot/config.env serve
+User=space-stream
+Group=space-stream
+WorkingDirectory=/var/lib/space-stream-bot
+EnvironmentFile=/etc/space-stream-bot/config.env
+ExecStart=/usr/local/bin/space-stream-bot -env /etc/space-stream-bot/config.env serve
 Restart=on-failure
 RestartSec=5s
 TimeoutStopSec=15s
@@ -21,7 +21,7 @@ NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectSystem=strict
 ProtectHome=yes
-ReadWritePaths=/var/lib/movra-stream-bot
+ReadWritePaths=/var/lib/space-stream-bot
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 LockPersonality=yes
 MemoryDenyWriteExecute=yes

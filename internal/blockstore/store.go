@@ -2,7 +2,7 @@
 // fronted by an optional shared immutable L1 RAM LRU cache for hot blocks.
 //
 // Derived from github.com/Aryan-mor/jellyfin-telegram (GPL-3.0) and modified for
-// Movra Stream Bot (2026-12-06).
+// Space Stream Bot (2026-12-06).
 package blockstore
 
 import (

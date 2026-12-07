@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Movra Stream — Interactive TUI Installer, Edge Relay Deployer & GitHub Auto-Updater
+# Space Stream — Interactive TUI Installer, Edge Relay Deployer & GitHub Auto-Updater
 # Supports Debian 12/13 & Ubuntu 24.04 (Origin + Iran Edge Relay + GitHub Auto-Updater).
 set -euo pipefail
 
@@ -9,25 +9,25 @@ set -euo pipefail
 APP_VERSION="2.1.0"
 DEFAULT_REPO="Metixpro/Space-Stream"
 DEFAULT_BRANCH="main"
-DEFAULT_REPO_DIR="/opt/movra-stream"
-LOCAL_SCRIPT_DIR="/usr/local/lib/movra-stream"
-GITHUB_AUTH_ENV="/etc/movra-stream-github.env"
-CTL_BIN="/usr/local/bin/movra-ctl"
-UPDATE_BIN="/usr/local/bin/movra-update"
-AUTOUPDATE_UNIT="movra-stream-autoupdate"
+DEFAULT_REPO_DIR="/opt/space-stream"
+LOCAL_SCRIPT_DIR="/usr/local/lib/space-stream"
+GITHUB_AUTH_ENV="/etc/space-stream-github.env"
+CTL_BIN="/usr/local/bin/space-ctl"
+UPDATE_BIN="/usr/local/bin/space-update"
+AUTOUPDATE_UNIT="space-stream-autoupdate"
 
-SERVICE_NAME="movra-stream-bot"
-SYS_USER="movra-stream"
-BIN_PATH="/usr/local/bin/movra-stream-bot"
-CONFIG_DIR="/etc/movra-stream-bot"
-DATA_DIR="/var/lib/movra-stream-bot"
+SERVICE_NAME="space-stream-bot"
+SYS_USER="space-stream"
+BIN_PATH="/usr/local/bin/space-stream-bot"
+CONFIG_DIR="/etc/space-stream-bot"
+DATA_DIR="/var/lib/space-stream-bot"
 LISTEN_ADDR="127.0.0.1:8098"
 SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || pwd)"
 
-REPO_SLUG="${MOVRA_REPO:-${DEFAULT_REPO}}"
-REPO_BRANCH="${MOVRA_BRANCH:-${DEFAULT_BRANCH}}"
-REPO_DIR="${MOVRA_REPO_DIR:-${DEFAULT_REPO_DIR}}"
-SOURCE_URL="${MOVRA_SOURCE_URL:-}"
+REPO_SLUG="${SPACE_REPO:-${DEFAULT_REPO}}"
+REPO_BRANCH="${SPACE_BRANCH:-${DEFAULT_BRANCH}}"
+REPO_DIR="${SPACE_REPO_DIR:-${DEFAULT_REPO_DIR}}"
+SOURCE_URL="${SPACE_SOURCE_URL:-}"
 GITHUB_TOKEN="${GITHUB_TOKEN:-${GH_TOKEN:-}}"
 
 BINARY_SOURCE=""
@@ -60,7 +60,7 @@ BOX_WIDTH=78
 
 usage() {
   cat <<EOF
-Movra Stream v${APP_VERSION} — Interactive TUI Installer & GitHub Auto-Updater
+Space Stream v${APP_VERSION} — Interactive TUI Installer & GitHub Auto-Updater
 
 Usage:
   sudo bash install.sh [options]                 Launch interactive TUI console
@@ -93,9 +93,9 @@ Options:
   --uninstall             Stop/disable service and remove installed unit/proxy config
   --purge                 With --uninstall: also remove config dir and data/cache dir
   --remove-bin            With --uninstall: also remove binary at --bin
-  --service-name NAME     systemd unit name (default: movra-stream-bot or movra-stream-relay)
-  --user NAME             Linux system user (default: movra-stream)
-  --bin PATH              Binary install path (default: /usr/local/bin/movra-stream-bot)
+  --service-name NAME     systemd unit name (default: space-stream-bot or space-stream-relay)
+  --user NAME             Linux system user (default: space-stream)
+  --bin PATH              Binary install path (default: /usr/local/bin/space-stream-bot)
   --binary-source PATH    Install prebuilt binary instead of compiling from source
   --skip-build            Reuse existing binary at --bin
   --config-dir DIR        Config directory
@@ -141,9 +141,9 @@ done
 
 apply_relay_defaults() {
   if [[ "${RELAY_MODE}" -eq 1 ]]; then
-    if [[ "${SET_SERVICE}" -eq 0 ]]; then SERVICE_NAME="movra-stream-relay"; fi
-    if [[ "${SET_CONFIG_DIR}" -eq 0 ]]; then CONFIG_DIR="/etc/movra-stream-relay"; fi
-    if [[ "${SET_DATA_DIR}" -eq 0 ]]; then DATA_DIR="/var/lib/movra-stream-relay"; fi
+    if [[ "${SET_SERVICE}" -eq 0 ]]; then SERVICE_NAME="space-stream-relay"; fi
+    if [[ "${SET_CONFIG_DIR}" -eq 0 ]]; then CONFIG_DIR="/etc/space-stream-relay"; fi
+    if [[ "${SET_DATA_DIR}" -eq 0 ]]; then DATA_DIR="/var/lib/space-stream-relay"; fi
     if [[ "${SET_LISTEN}" -eq 0 ]]; then LISTEN_ADDR="127.0.0.1:8099"; fi
   fi
   return 0
@@ -290,16 +290,16 @@ tui_card_kv() {
 tui_banner() {
   local line
   local -a art=(
-    "███╗   ███╗ ██████╗ ██╗   ██╗██████╗  █████╗ "
-    "████╗ ████║██╔═══██╗██║   ██║██╔══██╗██╔══██╗"
-    "██╔████╔██║██║   ██║██║   ██║██████╔╝███████║"
-    "██║╚██╔╝██║██║   ██║╚██╗ ██╔╝██╔══██╗██╔══██║"
-    "██║ ╚═╝ ██║╚██████╔╝ ╚████╔╝ ██║  ██║██║  ██║"
-    "╚═╝     ╚═╝ ╚═════╝   ╚═══╝  ╚═╝  ╚═╝╚═╝  ╚═╝"
+    "███████╗██████╗  █████╗  ██████╗███████╗"
+    "██╔════╝██╔══██╗██╔══██╗██╔════╝██╔════╝"
+    "███████╗██████╔╝███████║██║     █████╗  "
+    "╚════██║██╔═══╝ ██╔══██║██║     ██╔══╝  "
+    "███████║██║     ██║  ██║╚██████╗███████╗"
+    "╚══════╝╚═╝     ╚═╝  ╚═╝ ╚═════╝╚══════╝"
   )
   local -a grad=("${C_CYAN}" "${C_CYAN}" "${C_VIOLET}" "${C_VIOLET}" "${C_EMERALD}" "${C_EMERALD}")
   printf "\n"
-  tui_card_open "MOVRA STREAM // CONTROL MATRIX"
+  tui_card_open "SPACE STREAM // CONTROL MATRIX"
   for i in "${!art[@]}"; do
     line="${art[$i]}"
     local pad=$((BOX_WIDTH - 2 - ${#line}))
@@ -626,11 +626,11 @@ get_installed_commit() {
   fi
 }
 
-discover_movra_units() {
+discover_space_units() {
   if ! command -v systemctl >/dev/null 2>&1; then
     return 0
   fi
-  systemctl list-units --type=service --state=active --no-legend --no-pager 'movra-stream*' 2>/dev/null \
+  systemctl list-units --type=service --state=active --no-legend --no-pager 'space-stream*' 2>/dev/null \
     | awk '{print $1}' \
     | sed 's/\.service$//' \
     | grep -vx "${AUTOUPDATE_UNIT}" || true
@@ -677,14 +677,14 @@ render_telemetry_card() {
 
   local bin_state origin_st relay_st autoup_st active_units=""
   bin_state="$(get_installed_version_line)"
-  origin_st="$(unit_status_label "movra-stream-bot")"
-  relay_st="$(unit_status_label "movra-stream-relay")"
+  origin_st="$(unit_status_label "space-stream-bot")"
+  relay_st="$(unit_status_label "space-stream-relay")"
   if command -v systemctl >/dev/null 2>&1 && systemctl is-enabled --quiet "${AUTOUPDATE_UNIT}.timer" 2>/dev/null; then
     autoup_st="● enabled (daily)"
   else
     autoup_st="○ disabled"
   fi
-  active_units="$(discover_movra_units | tr '\n' ',' | sed 's/,$//; s/,/, /g' || true)"
+  active_units="$(discover_space_units | tr '\n' ',' | sed 's/,$//; s/,/, /g' || true)"
 
   local origin_color="${C_MUTED}" relay_color="${C_MUTED}" auto_color="${C_MUTED}"
   if [[ "${origin_st}" == ●* ]]; then origin_color="${C_EMERALD}"; elif [[ "${origin_st}" == ○* ]]; then origin_color="${C_AMBER}"; fi
@@ -714,10 +714,10 @@ render_tui_preview() {
   printf "  %s▸ 1. %-36s %s%s%s\n" "${C_SEL_BG}${C_CYAN}${C_BOLD}" "Install / Configure Origin Server" "${C_INK}" "Telegram MTProto + Manager Bot + SSL" "${C_RESET}"
   printf "    %s2.%s %s%-36s %s%s%s\n" "${C_MUTED}" "${C_RESET}" "${C_INK}" "Install / Configure Edge Relay" "${C_MUTED}" "Iran L1/L2 Caching Relay (no Telegram)" "${C_RESET}"
   printf "    %s3.%s %s%-36s %s%s%s\n" "${C_MUTED}" "${C_RESET}" "${C_INK}" "Update from GitHub (+ Rollback)" "${C_MUTED}" "Pull ${REPO_SLUG}, rebuild & check" "${C_RESET}"
-  printf "    %s4.%s %s%-36s %s%s%s\n" "${C_MUTED}" "${C_RESET}" "${C_INK}" "Toggle Daily Auto-Update Timer" "${C_MUTED}" "systemd daily sync via movra-update" "${C_RESET}"
+  printf "    %s4.%s %s%-36s %s%s%s\n" "${C_MUTED}" "${C_RESET}" "${C_INK}" "Toggle Daily Auto-Update Timer" "${C_MUTED}" "systemd daily sync via space-update" "${C_RESET}"
   printf "    %s5.%s %s%-36s %s%s%s\n" "${C_MUTED}" "${C_RESET}" "${C_INK}" "System Health & Telemetry Check" "${C_MUTED}" "Check units, /healthz & open ports" "${C_RESET}"
   printf "    %s6.%s %s%-36s %s%s%s\n" "${C_MUTED}" "${C_RESET}" "${C_INK}" "Uninstall Service" "${C_MUTED}" "Clean remove systemd unit & proxy" "${C_RESET}"
-  printf "    %s7.%s %s%-36s %s%s%s\n" "${C_MUTED}" "${C_RESET}" "${C_INK}" "Exit" "${C_MUTED}" "Leave Movra Control Matrix" "${C_RESET}"
+  printf "    %s7.%s %s%-36s %s%s%s\n" "${C_MUTED}" "${C_RESET}" "${C_INK}" "Exit" "${C_MUTED}" "Leave Space Control Matrix" "${C_RESET}"
 
   tui_step_progress 4 5 "Building static Go binary & verifying /healthz"
   printf "  %s[✓]%s %sHealth probe http://127.0.0.1:8098/healthz -> 204 (12ms)%s\n\n" "${C_EMERALD}" "${C_RESET}" "${C_INK}" "${C_RESET}"
@@ -751,7 +751,7 @@ save_github_token_if_requested() {
   tmpf="$(mktemp)"
   chmod 0600 "${tmpf}"
   {
-    echo "# Movra Stream GitHub PAT for private repo updates (0600; root-only)"
+    echo "# Space Stream GitHub PAT for private repo updates (0600; root-only)"
     echo "GITHUB_TOKEN=${tok}"
   } > "${tmpf}"
   chown root:root "${tmpf}"
@@ -953,21 +953,21 @@ build_binary_from_src() {
     gbin="${GO_BIN}"
   fi
 
-  bver="${MOVRA_BUILD_VERSION:-}"
+  bver="${SPACE_BUILD_VERSION:-}"
   if [[ -z "${bver}" ]] && command -v git >/dev/null 2>&1; then
     bver="$(git -C "${src_root}" describe --tags --exact-match 2>/dev/null | sed 's/^v//' || true)"
   fi
   bver="${bver:-${APP_VERSION}}"
 
-  bcommit="${MOVRA_BUILD_COMMIT:-}"
+  bcommit="${SPACE_BUILD_COMMIT:-}"
   if [[ -z "${bcommit}" ]] && command -v git >/dev/null 2>&1 && git -C "${src_root}" rev-parse --short HEAD >/dev/null 2>&1; then
     bcommit="$(git -C "${src_root}" rev-parse --short HEAD)"
   fi
   bcommit="${bcommit:-dev}"
-  bdate="${MOVRA_BUILD_DATE:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"
+  bdate="${SPACE_BUILD_DATE:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"
   ldflags="-s -w -X main.buildVersion=${bver} -X main.buildCommit=${bcommit} -X main.buildDate=${bdate}"
 
-  (cd "${src_root}" && CGO_ENABLED=0 "${gbin}" build -trimpath -ldflags "${ldflags}" -o "${out_bin}" ./cmd/movra-stream-bot)
+  (cd "${src_root}" && CGO_ENABLED=0 "${gbin}" build -trimpath -ldflags "${ldflags}" -o "${out_bin}" ./cmd/space-stream-bot)
 }
 
 atomic_swap_binary() {
@@ -1028,13 +1028,13 @@ run_rollback() {
   if [[ "${SET_SERVICE}" -eq 1 ]]; then
     units=("${SERVICE_NAME%.service}")
   else
-    mapfile -t units < <(discover_movra_units)
+    mapfile -t units < <(discover_space_units)
   fi
-  tui_step_progress 2 2 "Restarting active Movra services"
+  tui_step_progress 2 2 "Restarting active Space Stream services"
   if [[ ${#units[@]} -gt 0 ]]; then
     restart_and_verify_units "${units[@]}"
   else
-    warn "No active movra-stream* services found to restart."
+    warn "No active space-stream* services found to restart."
   fi
   ok "Rollback finished: $(get_installed_version_line)"
 }
@@ -1079,7 +1079,7 @@ run_update() {
   local tmp_bin
   tmp_bin="$(mktemp)"
   trap 'rm -f "${tmp_bin:-}"' RETURN
-  if ! run_with_spinner "Building movra-stream-bot (${remote_sha})" build_binary_from_src "${REPO_DIR}" "${tmp_bin}"; then
+  if ! run_with_spinner "Building space-stream-bot (${remote_sha})" build_binary_from_src "${REPO_DIR}" "${tmp_bin}"; then
     exit 1
   fi
   if ! "${tmp_bin}" version >/dev/null 2>&1; then
@@ -1101,7 +1101,7 @@ run_update() {
       units=("${target_u}")
     fi
   else
-    mapfile -t units < <(discover_movra_units)
+    mapfile -t units < <(discover_space_units)
   fi
 
   if [[ ${#units[@]} -gt 0 ]]; then
@@ -1115,7 +1115,7 @@ run_update() {
       exit 1
     fi
   else
-    info "No active Movra systemd services to restart."
+    info "No active Space Stream systemd services to restart."
   fi
 
   printf "\n"
@@ -1139,7 +1139,7 @@ setup_auto_update_timer() {
   fi
   cat > "/etc/systemd/system/${AUTOUPDATE_UNIT}.service" <<EOF
 [Unit]
-Description=Movra Stream Automatic GitHub Updater
+Description=Space Stream Automatic GitHub Updater
 After=network-online.target
 Wants=network-online.target
 
@@ -1150,7 +1150,7 @@ ExecStart=${UPDATE_BIN} ${extra_args}
 EOF
   cat > "/etc/systemd/system/${AUTOUPDATE_UNIT}.timer" <<EOF
 [Unit]
-Description=Daily Auto-Update Timer for Movra Stream
+Description=Daily Auto-Update Timer for Space Stream
 
 [Timer]
 OnCalendar=daily
@@ -1229,7 +1229,7 @@ run_dry_run() {
 
   cat <<EOF
 ============================================================
-Movra Stream — Dry Run Inspection (no changes made)
+Space Stream — Dry Run Inspection (no changes made)
 ============================================================
 Install Mode       : ${role_label}
 OS / Arch          : ${OS_PRETTY} / ${arch}
@@ -1262,9 +1262,9 @@ run_health_dashboard() {
   printf "\n"
   tui_card_open "ACTIVE UNIT HEALTH PROBES"
   local -a units=()
-  mapfile -t units < <(discover_movra_units)
+  mapfile -t units < <(discover_space_units)
   if [[ ${#units[@]} -eq 0 ]]; then
-    tui_card_line "No active movra-stream* systemd units running." "${C_AMBER}"
+    tui_card_line "No active space-stream* systemd units running." "${C_AMBER}"
   else
     local u hurl code
     for u in "${units[@]}"; do
@@ -1658,7 +1658,7 @@ run_install_flow() {
     ensure_go "${ARCH}"
     TMP_BIN="$(mktemp)"
     trap 'rm -f "${TMP_BIN:-}"' RETURN
-    if ! run_with_spinner "Compiling movra-stream-bot (CGO_ENABLED=0)" build_binary_from_src "${effective_src}" "${TMP_BIN}"; then
+    if ! run_with_spinner "Compiling space-stream-bot (CGO_ENABLED=0)" build_binary_from_src "${effective_src}" "${TMP_BIN}"; then
       exit 1
     fi
     atomic_swap_binary "${TMP_BIN}" "${BIN_PATH}"
@@ -1720,7 +1720,7 @@ run_install_flow() {
         warn "Invalid domain name. Enter only the hostname, e.g. stream.example.com"
       done
 
-      prompt_input "Optional URL path prefix (leave empty for root subdomain, or e.g. /movra)" "" PATH_PREFIX
+      prompt_input "Optional URL path prefix (leave empty for root subdomain, or e.g. /space)" "" PATH_PREFIX
     fi
     if [[ -n "${PATH_PREFIX}" ]]; then
       PATH_PREFIX="/${PATH_PREFIX#/}"
@@ -1817,7 +1817,7 @@ run_install_flow() {
       TMP_ENV="$(mktemp "${CONFIG_DIR}/.relay.env.XXXXXX")"
       chmod 0600 "${TMP_ENV}"
       {
-        echo "# Movra Edge Relay configuration (0600; never commit to Git)"
+        echo "# Space Edge Relay configuration (0600; never commit to Git)"
         echo "RELAY_ORIGIN_URL=${RELAY_ORIGIN}"
         echo "RELAY_LISTEN_ADDR=${EFFECTIVE_LISTEN}"
         if [[ -n "${PATH_PREFIX}" ]]; then
@@ -1842,7 +1842,7 @@ run_install_flow() {
 
     cat > "${UNIT_PATH}" <<EOF
 [Unit]
-Description=Movra Edge Relay (${SERVICE_NAME})
+Description=Space Edge Relay (${SERVICE_NAME})
 After=network-online.target
 Wants=network-online.target
 
@@ -1968,7 +1968,7 @@ EOF
       TMP_ENV="$(mktemp "${CONFIG_DIR}/.config.env.XXXXXX")"
       chmod 0600 "${TMP_ENV}"
       {
-        echo "# Movra Stream Bot configuration (0600; never commit to Git)"
+        echo "# Space Stream Bot configuration (0600; never commit to Git)"
         echo "TELEGRAM_API_ID=${API_ID}"
         echo "TELEGRAM_API_HASH=${API_HASH}"
         echo "MANAGER_BOT_TOKEN=${MGR_TOKEN}"
@@ -1998,7 +1998,7 @@ EOF
 
     cat > "${UNIT_PATH}" <<EOF
 [Unit]
-Description=Movra Stream Bot (${SERVICE_NAME})
+Description=Space Stream Bot (${SERVICE_NAME})
 After=network-online.target
 Wants=network-online.target
 
@@ -2078,7 +2078,7 @@ EOF
   tui_card_kv "Public Base URL" "${PUBLIC_BASE_URL}" "${C_INK}"
   tui_card_kv "Config File" "${CONFIG_FILE} (0600)" "${C_INK}"
   tui_card_kv "Data Dir" "${DATA_DIR}" "${C_INK}"
-  tui_card_kv "CLI Shortcuts" "sudo movra-ctl  |  sudo movra-update" "${C_VIOLET}"
+  tui_card_kv "CLI Shortcuts" "sudo space-ctl  |  sudo space-update" "${C_VIOLET}"
   tui_card_sep
   if [[ "${RELAY_MODE}" -eq 1 ]]; then
     tui_card_line "Next: Open Telegram bot -> /relays -> Add Relay -> ${PUBLIC_BASE_URL}" "${C_INK}"
@@ -2103,7 +2103,7 @@ run_tui_menu() {
     "Toggle Daily Auto-Update Timer|Enable or disable systemd daily auto-update" \
     "System Health & Telemetry Check|Check units, /healthz endpoints & open ports" \
     "Uninstall Service|Remove systemd unit, proxy & optionally data" \
-    "Exit|Close Movra Control Matrix"
+    "Exit|Close Space Control Matrix"
 
   case "${menu_choice}" in
     1)
@@ -2131,8 +2131,8 @@ run_tui_menu() {
     6)
       local role_u=""
       tui_select "Which service do you want to uninstall?" role_u \
-        "Origin Service (movra-stream-bot)|Remove main Telegram origin unit & proxy" \
-        "Edge Relay Service (movra-stream-relay)|Remove Iran edge caching relay unit & proxy" \
+        "Origin Service (space-stream-bot)|Remove main Telegram origin unit & proxy" \
+        "Edge Relay Service (space-stream-relay)|Remove Iran edge caching relay unit & proxy" \
         "Cancel|Return without uninstalling"
       case "${role_u}" in
         1) RELAY_MODE=0; run_uninstall ;;
@@ -2141,7 +2141,7 @@ run_tui_menu() {
       esac
       ;;
     *)
-      info "Exiting Movra Control Matrix."
+      info "Exiting Space Control Matrix."
       ;;
   esac
 }

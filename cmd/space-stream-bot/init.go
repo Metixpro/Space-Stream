@@ -13,7 +13,7 @@ import (
 
 	"golang.org/x/term"
 
-	"movra-stream-bot/internal/config"
+	"space-stream-bot/internal/config"
 )
 
 func runInit(defaultEnvPath string, args []string) error {
@@ -26,7 +26,7 @@ func runInit(defaultEnvPath string, args []string) error {
 }
 
 func runInitInteractive(envPath string, in io.Reader, out io.Writer) error {
-	fmt.Fprintf(out, "Movra Stream Bot — One-Time Local Configuration\n")
+	fmt.Fprintf(out, "Space Stream Bot — One-Time Local Configuration\n")
 	fmt.Fprintf(out, "Config file: %s (permissions will be set to 0600)\n", envPath)
 	fmt.Fprintf(out, "Secrets are never printed back and must never be entered in Telegram chat or Git.\n\n")
 
@@ -122,7 +122,7 @@ func runInitInteractive(envPath string, in io.Reader, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	dataDir, err := readLine("DATA_DIR", "/var/lib/movra-stream-bot", false)
+	dataDir, err := readLine("DATA_DIR", "/var/lib/space-stream-bot", false)
 	if err != nil {
 		return err
 	}

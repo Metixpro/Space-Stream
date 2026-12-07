@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"movra-stream-bot/internal/config"
+	"space-stream-bot/internal/config"
 )
 
 const (

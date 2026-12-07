@@ -11,10 +11,10 @@ import (
 	"path/filepath"
 	"time"
 
-	"movra-stream-bot/internal/blockstore"
-	"movra-stream-bot/internal/config"
-	"movra-stream-bot/internal/gateway"
-	"movra-stream-bot/internal/relay"
+	"space-stream-bot/internal/blockstore"
+	"space-stream-bot/internal/config"
+	"space-stream-bot/internal/gateway"
+	"space-stream-bot/internal/relay"
 )
 
 func runRelay(ctx context.Context, envPath string, args []string, log *slog.Logger) error {
