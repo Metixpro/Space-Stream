@@ -11,6 +11,53 @@ import (
 	"space-stream-bot/internal/store"
 )
 
+
+// Telegram Premium Custom Emoji IDs for inline buttons (from Emojis.json / Emojis.txt)
+const (
+	emojiCrown      = "5217822164362739968" // 👑
+	emojiLink       = "5271604874419647061" // 🔗
+	emojiGlobe      = "5447410659077661506" // 🌐
+	emojiBot        = "5906719881960628094" // 🤖
+	emojiChart      = "5231200819986047254" // 📊
+	emojiGear       = "5341715473882955310" // ⚙️
+	emojiCandle     = "5451882707875276247" // 🕯
+	emojiBookmark   = "5222444124698853913" // 🔖
+	emojiGame       = "5361741454685256344" // 🎮
+	emojiRefresh    = "5375338737028841420" // 🔄
+	emojiHome       = "5416041192905265756" // 🏠
+	emojiCross      = "5210952531676504517" // ❌
+	emojiCheck      = "5206607081334906820" // ✔️
+	emojiMegaphone  = "5424818078833715060" // 📣
+	emojiMonitor    = "5282843764451195532" // 🖥
+	emojiRocket     = "5195033767969839232" // 🚀
+	emojiGem        = "5427168083074628963" // 💎
+	emojiShield     = "5251203410396458957" // 🛡
+	emojiEyes       = "5210956306952758910" // 👀
+	emojiCurrency   = "5402186569006210455" // 💱
+	emojiPlus       = "5397916757333654639" // ➕
+	emojiTrash      = "5445267414562389170" // 🗑
+	emojiSearch     = "5231012545799666522" // 🔍
+	emojiBolt       = "5456140674028019486" // ⚡️
+	emojiThought    = "5467538555158943525" // 💭
+	emojiPencil     = "5395444784611480792" // ✏️
+	emojiChartUp    = "5244837092042750681" // 📈
+	emojiLock       = "5296369303661067030" // 🔒
+	emojiSnow       = "5449449325434266744" // ❄️
+	emojiGreenDot   = "5416081784641168838" // 🟢
+	emojiNoEntry    = "5260293700088511294" // ⛔️
+	emojiWarn       = "5447644880824181073" // ⚠️
+	emojiCalendar   = "5413879192267805083" // 🗓
+	emojiHourglass  = "5386367538735104399" // ⌛
+	emojiComet      = "5224607267797606837" // ☄️
+	emojiProhibit   = "5240241223632954241" // 🚫
+	emojiUp         = "5449683594425410231" // 🔼
+	emojiDown       = "5447183459602669338" // 🔽
+	emojiPlay       = "5264919878082509254" // ▶️
+	emojiPin        = "5397782960512444700" // 📌
+	emojiInfo       = "5334544901428229844" // ℹ️
+	emojiSparkles   = "5325547803936572038" // ✨
+)
+
 type texts struct {
 	unauthorized string
 
@@ -311,7 +358,7 @@ type texts struct {
 
 var catalogTexts = map[string]texts{
 	"fa": {
-		unauthorized: "دسترسی به این ربات فقط برای مدیران مجاز است.",
+		unauthorized: "<tg-emoji emoji-id=\"5260293700088511294\">⛔️</tg-emoji> <b>دسترسی به این ربات فقط برای مدیران مجاز است.</b>",
 
 		btnNewLink:     "ساخت لینک",
 		btnActiveLinks: "لینک‌های فعال",
@@ -362,7 +409,7 @@ var catalogTexts = map[string]texts{
 		btnExpCustom: "زمان دلخواه",
 		btnExpNever:  "بدون انقضا",
 
-		menuTitle:        "<b>اسپیس استریم</b>",
+		menuTitle:        "<tg-emoji emoji-id=\"5217822164362739968\">👑</tg-emoji> <b>اسپیس استریم</b> |「 <b>Licensed by </b><a href=\"https://github.com/evixorg\"><b>EVIX</b></a>~<a href=\"https://github.com/Metixpro\"><b>Meti</b></a> 」",
 		menuChannelLabel: "کانال فعلی",
 		menuChannelUnset: "هنوز تنظیم نشده",
 		menuLinksLabel:   "لینک‌های فعال",
@@ -370,40 +417,40 @@ var catalogTexts = map[string]texts{
 		menuViewersLabel: "بیننده فعال",
 		menuCacheLabel:   "کش دیسک",
 		menuDomainLabel:  "دامنه پخش",
-		menuHint:         "برای ساخت سریع لینک، پست ویدیو را از کانال فوروارد کنید یا لینک <code>t.me/c/...</code> بفرستید.",
-		helpBody:         "<b>راهنمای اسپیس استریم</b>\n\n• با فرستادن لینک <code>t.me/c/...</code>، شماره پیام، یا فوروارد پست از کانال، لینک مستقیم HTTPS برای VLC و MX Player ساخته می‌شود.\n• از بخش <code>/bots</code> می‌توانید هر تعداد بات استریم جدید بدون ری‌استارت اضافه کنید.\n• از بخش <code>/cache</code> می‌توانید سقف کش دیسک، کش رم و پیش‌خوانی را تنظیم کنید.\n\n<b>دستورها:</b>\n<code>/link</code> — ساخت لینک پخش\n<code>/links</code> — لیست و لغو لینک‌های فعال\n<code>/bots</code> — افزودن/حذف بات استریم و همزمانی\n<code>/cache</code> — مدیریت کش دیسک، کش رم و پیش‌خوانی\n<code>/settings</code> — کانال، دامنه/رله، کش لبه، سقف بیننده، مدیران و زبان\n<code>/status</code> — ترافیک زنده، بیننده‌ها، وضعیت بات‌ها و کش\n<code>/channel</code> — انتخاب کانال خصوصی\n<code>/cancel</code> — لغو مرحله فعلی",
+		menuHint:         "<tg-emoji emoji-id=\"5271604874419647061\">🔗</tg-emoji> برای ساخت سریع لینک، پست ویدیو را از کانال فوروارد کنید یا لینک <code>t.me/c/...</code> بفرستید.",
+		helpBody:         "<tg-emoji emoji-id=\"5222444124698853913\">🔖</tg-emoji> <b>راهنمای اسپیس استریم</b>\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5422439311196834318\">💡</tg-emoji> با فرستادن لینک <code>t.me/c/...</code>، شماره پیام، یا فوروارد پست از کانال، لینک مستقیم HTTPS برای VLC و MX Player ساخته می‌شود.\n\n<tg-emoji emoji-id=\"5422439311196834318\">💡</tg-emoji> از بخش <code>/bots</code> می‌توانید هر تعداد بات استریم جدید بدون ری‌استارت اضافه کنید.\n\n<tg-emoji emoji-id=\"5422439311196834318\">💡</tg-emoji> از بخش <code>/cache</code> می‌توانید سقف کش دیسک، کش رم و پیش‌خوانی را تنظیم کنید.\n\n<tg-emoji emoji-id=\"5422439311196834318\">💡</tg-emoji> از بخش <code>/api</code> می‌توانید کلید API بسازید، اندپوینت را تغییر دهید و سهمیه روزانه، هفتگی یا ماهانه تعریف کنید.\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5341715473882955310\">⚙️</tg-emoji> <b>دستورها :</b>\n<code>/start</code> — باز کردن منوی اصلی و مشاهده خلاصه وضعیت سرویس\n<code>/link</code> — ساخت لینک پخش مستقیم (با لینک پیام، شماره پیام یا فوروارد)\n<code>/links</code> — مشاهده لیست، صفحه‌بندی و لغو لینک‌های فعال\n<code>/bots</code> — افزودن/حذف بات استریم، تست دسترسی کانال و تنظیم همزمانی\n<code>/cache</code> — مدیریت کش دیسک (L2)، کش رم (L1)، پیش‌خوانی و پاک‌سازی کش\n<code>/api</code> — پنل اتوماسیون، ساخت کلید API، تنظیم اندپوینت، سهمیه، فریز و مسدودسازی\n<code>/relays</code> — مدیریت ناوگان رله‌های ایران، تست سلامت و توزیع چرخشی (Round-Robin)\n<code>/settings</code> — تنظیم کانال، دامنه/رله، کش لبه، سقف بیننده، مدیران و زبان\n<code>/status</code> — گزارش ترافیک زنده، بیننده‌ها، رم و دیسک، وضعیت بات‌ها و کش\n<code>/channel</code> — انتخاب یا تغییر کانال خصوصی\n<code>/lang</code> — تغییر زبان رابط ربات (فارسی / English)\n<code>/help</code> — نمایش همین راهنما و فهرست کامل دستورها\n<code>/cancel</code> — لغو مرحله و عملیات فعلی",
 
-		langPrompt:  "زبان رابط ربات را انتخاب کنید:",
-		langUpdated: "زبان ربات روی <b>فارسی</b> ذخیره شد.",
+		langPrompt:  "<tg-emoji emoji-id=\"5402186569006210455\">💱</tg-emoji> <b>زبان رابط ربات را انتخاب کنید :</b> <tg-emoji emoji-id=\"5406745015365943482\">⬇️</tg-emoji>",
+		langUpdated: "<tg-emoji emoji-id=\"5206607081334906820\">✔️</tg-emoji> <b>زبان ربات روی فارسی ذخیره شد.</b>",
 
-		channelPrompt:        "یک لینک پیام نمونه از کانال خصوصی بفرستید (یا یک پیام از آن کانال فوروارد کنید) تا دسترسی خواندن بررسی شود.\n\nمثال:\n<code>https://t.me/c/1234567890/42</code>\nیا:\n<code>-1001234567890 42</code>\n\nبات‌های استریم باید ادمین کانال باشند.",
-		channelVerifySuccess: "کانال خصوصی تأیید و ذخیره شد.\n\n<b>کانال:</b> %s\n<b>شناسه:</b> <code>%s</code>\n<b>پیام بررسی‌شده:</b> <code>%d</code>\n<b>بات‌های آماده:</b> %d از %d",
-		channelNeedSample:    "برای تست دسترسی، علاوه بر شناسه کانال شماره یک پیام نمونه هم لازم است.\nمثال: <code>https://t.me/c/1234567890/42</code> یا <code>-1001234567890 42</code>",
-		channelErrAccess:     "بات‌های استریم به این کانال دسترسی ندارند. مطمئن شوید بات در کانال ادمین است.",
-		channelErrNoBots:     "الان هیچ بات استریمی به تلگرام وصل نیست. وضعیت سرویس را چک کنید.",
-		channelErrMissingMsg: "پیام نمونه در این کانال پیدا نشد یا پاک شده است. لینک یک پیام موجود را بفرستید.",
-		channelErrPublicLink: "کانال عمومی پشتیبانی نمی‌شود. فقط لینک کانال خصوصی (<code>t.me/c/...</code>) معتبر است.",
-		channelErrInvalid:    "ورودی قابل تشخیص نبود. لینک <code>https://t.me/c/1234567890/42</code> یا <code>-1001234567890 42</code> بفرستید.",
+		channelPrompt:        "<tg-emoji emoji-id=\"5460795800101594035\">🗣️</tg-emoji> <b>یک لینک پیام نمونه از کانال خصوصی بفرستید (یا یک پیام از آن کانال فوروارد کنید) تا دسترسی خواندن بررسی شود.</b>\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5422439311196834318\">💡</tg-emoji> <b>مثال¹ :</b>\n<code>https://t.me/c/1234567890/42</code>\n\n<tg-emoji emoji-id=\"5422439311196834318\">💡</tg-emoji> <b>مثال² :</b>\n<code>-1001234567890 42</code>\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5447644880824181073\">⚠️</tg-emoji> <b>بات‌های استریم باید ادمین کانال باشند.</b>",
+		channelVerifySuccess: "<tg-emoji emoji-id=\"5206607081334906820\">✔️</tg-emoji> <b>کانال خصوصی تأیید و ذخیره شد.</b>\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5424818078833715060\">📣</tg-emoji> <b>کانال :</b> %s\n<tg-emoji emoji-id=\"5397782960512444700\">📌</tg-emoji> <b>شناسه :</b> <code>%s</code>\n<tg-emoji emoji-id=\"5222444124698853913\">🔖</tg-emoji> <b>پیام بررسی‌شده :</b> <code>%d</code>\n<tg-emoji emoji-id=\"5906719881960628094\">🤖</tg-emoji> <b>بات‌های آماده :</b> %d از %d\n‏ <b>« ════════════════════════ »</b>",
+		channelNeedSample:    "<tg-emoji emoji-id=\"5447644880824181073\">⚠️</tg-emoji> <b>برای تست دسترسی، علاوه بر شناسه کانال شماره یک پیام نمونه هم لازم است.</b>\n<tg-emoji emoji-id=\"5422439311196834318\">💡</tg-emoji> <b>مثال :</b> <code>https://t.me/c/1234567890/42</code> یا <code>-1001234567890 42</code>",
+		channelErrAccess:     "<tg-emoji emoji-id=\"5260293700088511294\">⛔️</tg-emoji> <b>بات‌های استریم به این کانال دسترسی ندارند. مطمئن شوید بات در کانال ادمین است.</b>",
+		channelErrNoBots:     "<tg-emoji emoji-id=\"5411225014148014586\">🔴</tg-emoji> <b>الان هیچ بات استریمی به تلگرام وصل نیست. وضعیت سرویس را چک کنید.</b>",
+		channelErrMissingMsg: "<tg-emoji emoji-id=\"5210952531676504517\">❌</tg-emoji> <b>پیام نمونه در این کانال پیدا نشد یا پاک شده است. لینک یک پیام موجود را بفرستید.</b>",
+		channelErrPublicLink: "<tg-emoji emoji-id=\"5240241223632954241\">🚫</tg-emoji> <b>کانال عمومی پشتیبانی نمی‌شود. فقط لینک کانال خصوصی (<code>t.me/c/...</code>) معتبر است.</b>",
+		channelErrInvalid:    "<tg-emoji emoji-id=\"5210952531676504517\">❌</tg-emoji> <b>ورودی قابل تشخیص نبود. لینک <code>https://t.me/c/1234567890/42</code> یا <code>-1001234567890 42</code> بفرستید.</b>",
 
-		linkPromptNoChannel:    "هنوز کانالی تنظیم نشده است. اول از تنظیمات یا دستور <code>/channel</code> کانال را وصل کنید.",
-		linkPrompt:             "لینک پیام (<code>https://t.me/c/...</code>)، شماره پیام یا خود پست ویدیو را از کانال بفرستید:",
-		linkErrOutsideChannel:  "این پیام مال کانال مجاز فعلی نیست.\nکانال فعلی: <code>%s</code>",
-		linkErrNotFound:        "این پیام پیدا نشد یا از کانال پاک شده است.",
-		linkErrNotVideo:        "در این پیام فایل ویدیویی وجود ندارد. فقط ویدیو (از جمله MKV و MP4 به‌صورت Document) پشتیبانی می‌شود.",
-		linkErrAccess:          "بات به کانال خصوصی دسترسی ندارد. ادمین بودن بات استریم را بررسی کنید.",
-		linkErrNoBots:          "الان هیچ بات استریمی متصل نیست.",
-		linkErrTelegram:        "ارتباط با تلگرام خطا داد. چند لحظه دیگر دوباره امتحان کنید.",
-		linkErrPublicLink:      "لینک کانال عمومی قابل استفاده نیست. از لینک کانال خصوصی <code>t.me/c/...</code> یا شماره پیام استفاده کنید.",
-		linkErrInvalidInput:    "متوجه ورودی نشدم. لینک <code>https://t.me/c/...</code>، شماره پیام، یا پست فورواردشده از کانال بفرستید.",
-		linkVerifiedTitle:      "<b>فایل آماده است</b>\n\n<b>نام:</b> <code>%s</code>\n<b>حجم:</b> %s\n<b>فرمت:</b> <code>%s</code>\n<b>پیام:</b> <code>%d</code>\n\nاعتبار لینک چقدر باشد؟",
-		customDurationPrompt:   "مدت اعتبار دلخواه را بفرستید (از ۵ ثانیه تا ۳۶۵ روز).\n\nمثال:\n<code>30s</code> • <code>15m</code> • <code>3h</code> • <code>1h30m</code> • <code>2d</code>\nیا فارسی: <code>۴۵ دقیقه</code> • <code>۳ ساعت</code> • <code>۲ روز</code>",
-		customDurationInvalid:  "فرمت زمان درست نیست. واحد زمان را مشخص کنید، مثل <code>15m</code>، <code>3h</code>، <code>1h30m</code> یا <code>2d</code>.",
-		customDurationTooShort: "حداقل مدت مجاز ۵ ثانیه است.",
-		customDurationTooLong:  "حداکثر مدت مجاز ۳۶۵ روز است. برای لینک همیشگی، «بدون انقضا» را بزنید.",
-		pendingExpired:         "این انتخاب منقضی شده است. دوباره لینک یا شماره پیام را بفرستید.",
-		cancelled:              "لغو شد.",
-		linkIssuedTitle:        "<b>لینک پخش آماده است</b>",
-		linkSecurityNotice:     "هر کسی این لینک را داشته باشد، تا زمان انقضا یا لغو می‌تواند همین فایل را پخش کند.",
+		linkPromptNoChannel:    "<tg-emoji emoji-id=\"5420323339723881652\">⚠️</tg-emoji> <b>هنوز کانالی تنظیم نشده است. اول از تنظیمات یا دستور <code>/channel</code> کانال را وصل کنید.</b>",
+		linkPrompt:             "<tg-emoji emoji-id=\"5222444124698853913\">🔖</tg-emoji> <b>لینک پیام (</b><code>https://t.me/c/...</code>)، <b>شماره پیام یا خود پست ویدیو را از کانال ارسال کنید :</b> <tg-emoji emoji-id=\"5406745015365943482\">⬇️</tg-emoji>",
+		linkErrOutsideChannel:  "<tg-emoji emoji-id=\"5260293700088511294\">⛔️</tg-emoji> <b>این پیام مال کانال مجاز فعلی نیست.</b>\n<tg-emoji emoji-id=\"5424818078833715060\">📣</tg-emoji> <b>کانال فعلی :</b> <code>%s</code>",
+		linkErrNotFound:        "<tg-emoji emoji-id=\"5210952531676504517\">❌</tg-emoji> <b>این پیام پیدا نشد یا از کانال پاک شده است.</b>",
+		linkErrNotVideo:        "<tg-emoji emoji-id=\"5447644880824181073\">⚠️</tg-emoji> <b>در این پیام فایل ویدیویی وجود ندارد. فقط ویدیو (از جمله MKV و MP4 به‌صورت Document) پشتیبانی می‌شود.</b>",
+		linkErrAccess:          "<tg-emoji emoji-id=\"5260293700088511294\">⛔️</tg-emoji> <b>بات به کانال خصوصی دسترسی ندارد. ادمین بودن بات استریم را بررسی کنید.</b>",
+		linkErrNoBots:          "<tg-emoji emoji-id=\"5411225014148014586\">🔴</tg-emoji> <b>الان هیچ بات استریمی متصل نیست.</b>",
+		linkErrTelegram:        "<tg-emoji emoji-id=\"5420323339723881652\">⚠️</tg-emoji> <b>ارتباط با تلگرام خطا داد. چند لحظه دیگر دوباره امتحان کنید.</b>",
+		linkErrPublicLink:      "<tg-emoji emoji-id=\"5240241223632954241\">🚫</tg-emoji> <b>لینک کانال عمومی قابل استفاده نیست. از لینک کانال خصوصی <code>t.me/c/...</code> یا شماره پیام استفاده کنید.</b>",
+		linkErrInvalidInput:    "<tg-emoji emoji-id=\"5210952531676504517\">❌</tg-emoji> <b>متوجه ورودی نشدم. لینک <code>https://t.me/c/...</code>، شماره پیام، یا پست فورواردشده از کانال بفرستید.</b>",
+		linkVerifiedTitle:      "<tg-emoji emoji-id=\"5325547803936572038\">✨</tg-emoji> <b>فایل آماده است</b>\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5222444124698853913\">🔖</tg-emoji> <b>نام :</b> <code>%s</code>\n<tg-emoji emoji-id=\"5231200819986047254\">📊</tg-emoji> <b>حجم :</b> %s\n<tg-emoji emoji-id=\"5334544901428229844\">ℹ️</tg-emoji> <b>فرمت :</b> <code>%s</code>\n<tg-emoji emoji-id=\"5397782960512444700\">📌</tg-emoji> <b>پیام :</b> <code>%d</code>\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5386367538735104399\">⌛</tg-emoji> <b>اعتبار لینک چقدر باشد؟</b>",
+		customDurationPrompt:   "<tg-emoji emoji-id=\"5386367538735104399\">⌛</tg-emoji> <b>مدت اعتبار دلخواه را بفرستید (از ۵ ثانیه تا ۳۶۵ روز) :</b>\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5422439311196834318\">💡</tg-emoji> <b>مثال انگلیسی :</b>\n<code>30s</code> • <code>15m</code> • <code>3h</code> • <code>1h30m</code> • <code>2d</code>\n<tg-emoji emoji-id=\"5422439311196834318\">💡</tg-emoji> <b>مثال فارسی :</b>\n<code>۴۵ دقیقه</code> • <code>۳ ساعت</code> • <code>۲ روز</code>",
+		customDurationInvalid:  "<tg-emoji emoji-id=\"5210952531676504517\">❌</tg-emoji> <b>فرمت زمان درست نیست. واحد زمان را مشخص کنید، مثل <code>15m</code>، <code>3h</code>، <code>1h30m</code> یا <code>2d</code>.</b>",
+		customDurationTooShort: "<tg-emoji emoji-id=\"5447644880824181073\">⚠️</tg-emoji> <b>حداقل مدت مجاز ۵ ثانیه است.</b>",
+		customDurationTooLong:  "<tg-emoji emoji-id=\"5447644880824181073\">⚠️</tg-emoji> <b>حداکثر مدت مجاز ۳۶۵ روز است. برای لینک همیشگی، «بدون انقضا» را بزنید.</b>",
+		pendingExpired:         "<tg-emoji emoji-id=\"5386367538735104399\">⌛</tg-emoji> <b>این انتخاب منقضی شده است. دوباره لینک یا شماره پیام را بفرستید.</b>",
+		cancelled:              "<tg-emoji emoji-id=\"5210952531676504517\">❌</tg-emoji> <b>لغو شد.</b>",
+		linkIssuedTitle:        "<tg-emoji emoji-id=\"5206607081334906820\">✔️</tg-emoji> <b>لینک پخش آماده است</b>",
+		linkSecurityNotice:     "<tg-emoji emoji-id=\"5251203410396458957\">🛡</tg-emoji> <i>هر کسی این لینک را داشته باشد، تا زمان انقضا یا لغو می‌تواند همین فایل را پخش کند.</i>",
 		linkExpiryLabel:        "اعتبار",
 		linkExpiresAtLabel:     "پایان (UTC)",
 		linkRemainingLabel:     "باقی‌مانده",
@@ -413,14 +460,14 @@ var catalogTexts = map[string]texts{
 		expTypeCustom:          "زمان دلخواه",
 		expTypeNever:           "بدون انقضا",
 
-		activeLinksEmpty:     "هیچ لینک فعالی در حال حاضر وجود ندارد.",
-		activeLinksHeader:    "<b>لینک‌های فعال</b> (%d مورد — صفحه %d از %d)",
-		linkRevokedDone:      "لینک لغو شد و دیگر پخش نمی‌شود.",
-		linkAlreadyRevoked:   "این لینک قبلاً لغو شده یا وجود ندارد.",
-		revokeAllConfirmText: "همه <b>%d لینک فعال</b> لغو شوند؟ درخواست‌های جدید بلافاصله رد می‌شوند.",
-		revokeAllDone:        "%d لینک فعال لغو شدند.",
+		activeLinksEmpty:     "<tg-emoji emoji-id=\"5334544901428229844\">ℹ️</tg-emoji> <b>هیچ لینک فعالی در حال حاضر وجود ندارد.</b>",
+		activeLinksHeader:    "<tg-emoji emoji-id=\"5224450179368767019\">🌎</tg-emoji> ‏<b>لینک‌های فعال</b> | %d مورد — صفحه %d از %d",
+		linkRevokedDone:      "<tg-emoji emoji-id=\"5445267414562389170\">🗑</tg-emoji> <b>لینک لغو شد و دیگر پخش نمی‌شود.</b>",
+		linkAlreadyRevoked:   "<tg-emoji emoji-id=\"5447644880824181073\">⚠️</tg-emoji> <b>این لینک قبلاً لغو شده یا وجود ندارد.</b>",
+		revokeAllConfirmText: "<tg-emoji emoji-id=\"5420323339723881652\">⚠️</tg-emoji> <b>همه %d لینک فعال لغو شوند؟</b> <i>(درخواست‌های جدید بلافاصله رد می‌شوند.)</i>",
+		revokeAllDone:        "<tg-emoji emoji-id=\"5206607081334906820\">✔️</tg-emoji> <b>%d لینک فعال لغو شدند.</b>",
 
-		settingsTitle:       "<b>تنظیمات و شبکه</b>",
+		settingsTitle:       "<tg-emoji emoji-id=\"5447410659077661506\">🌐</tg-emoji> <b>تنظیمات و شبکه</b>",
 		settingsLangLabel:   "زبان",
 		settingsAdminsLabel: "مدیران مجاز",
 		settingsEdgeLabel:   "کش لبه / CDN",
@@ -430,110 +477,110 @@ var catalogTexts = map[string]texts{
 		settingsOffLabel:    "خاموش",
 		settingsUnlimLabel:  "نامحدود",
 
-		domainTitle:       "<b>دامنه و آدرس پخش</b>",
+		domainTitle:       "<tg-emoji emoji-id=\"5282843764451195532\">🖥</tg-emoji> <b>دامنه و آدرس پخش</b>",
 		domainActiveLabel: "آدرس فعال لینک‌ها",
 		domainDefLabel:    "پیش‌فرض سرور",
-		domainHint:        "اگر سرور رله داخل ایران دارید، آدرس HTTPS آن را اینجا بگذارید تا لینک‌های جدید با همان دامنه ساخته شوند (بدون ری‌استارت).",
-		domainPrompt:      "آدرس کامل پایه (مثل <code>https://dl.example.ir</code> یا <code>https://example.ir/space</code>) را بفرستید:",
-		domainUpdated:     "دامنه پخش به‌روزرسانی شد:\n<code>%s</code>",
-		domainResetDone:   "دامنه پخش به آدرس پیش‌فرض سرور برگشت.",
-		domainInvalid:     "آدرس معتبر نیست. باید با <code>http://</code> یا <code>https://</code> شروع شود.",
+		domainHint:        "<tg-emoji emoji-id=\"5222444124698853913\">🔖</tg-emoji> <b>اگر سرور رله داخل ایران دارید، آدرس HTTPS آن را اینجا بگذارید تا لینک‌های جدید با همان دامنه ساخته شوند (بدون ری‌استارت).</b>",
+		domainPrompt:      "<tg-emoji emoji-id=\"5222444124698853913\">🔖</tg-emoji> <b>آدرس کامل پایه (مثل</b> <code>https://dl.example.ir</code> <b>یا</b> <code>https://example.ir/space</code>) <b>را بفرستید : </b><b><tg-emoji emoji-id=\"5406745015365943482\">⬇️</tg-emoji></b>",
+		domainUpdated:     "<tg-emoji emoji-id=\"5206607081334906820\">✔️</tg-emoji> <b>دامنه پخش به‌روزرسانی شد :</b>\n<code>%s</code>",
+		domainResetDone:   "<tg-emoji emoji-id=\"5206607081334906820\">✔️</tg-emoji> <b>دامنه پخش به آدرس پیش‌فرض سرور برگشت.</b>",
+		domainInvalid:     "<tg-emoji emoji-id=\"5210952531676504517\">❌</tg-emoji> <b>آدرس معتبر نیست. باید با <code>http://</code> یا <code>https://</code> شروع شود.</b>",
 
-		edgeTitle:    "<b>کش لبه / CDN</b>",
-		edgeHint:     "وقتی روشن باشد، هدر <code>Cache-Control: public</code> تا سقف زمان باقی‌مانده لینک ارسال می‌شود تا سرور کش ایران (Nginx slice / CDN) تکه‌های ویدیو را برای هزاران بیننده کش کند.",
-		edgeUpdated:  "کش لبه روی <b>%s</b> ذخیره شد.",
-		limitTitle:   "<b>سقف بیننده همزمان</b>",
-		limitHint:    "برای جلوگیری از پر شدن پهنای باند یا رم سرور، می‌توانید سقف اتصال همزمان بگذارید. درخواست‌های اضافی پاسخ <code>503 Retry-After</code> می‌گیرند.",
-		limitPrompt:  "عدد سقف بیننده همزمان را بفرستید (یا <code>0</code> برای نامحدود):",
-		limitInvalid: "عدد نامعتبر است. یک عدد صحیح ۰ یا بزرگ‌تر بفرستید.",
-		limitUpdated: "سقف بیننده همزمان روی <b>%s</b> ذخیره شد.",
+		edgeTitle:    "<tg-emoji emoji-id=\"5251203410396458957\">🛡</tg-emoji> <b>کش لبه / CDN</b>",
+		edgeHint:     "<tg-emoji emoji-id=\"5222444124698853913\">🔖</tg-emoji> <b>وقتی روشن باشد، هدر</b> <code>Cache-Control: public</code> <b>تا سقف زمان باقی‌مانده لینک ارسال می‌شود تا سرور کش ایران (Nginx slice / CDN) تکه‌های ویدیو را برای هزاران بیننده کش کند.</b>",
+		edgeUpdated:  "<tg-emoji emoji-id=\"5206607081334906820\">✔️</tg-emoji> <b>کش لبه روی %s ذخیره شد.</b>",
+		limitTitle:   "<tg-emoji emoji-id=\"5210956306952758910\">👀</tg-emoji> <b>سقف بیننده همزمان</b>",
+		limitHint:    "<tg-emoji emoji-id=\"5222444124698853913\">🔖</tg-emoji> <b>برای جلوگیری از پر شدن پهنای باند یا رم سرور، می‌توانید سقف اتصال همزمان بگذارید. درخواست‌های اضافی پاسخ</b> <code>503 Retry-After</code> <b>می‌گیرند.</b>",
+		limitPrompt:  "<tg-emoji emoji-id=\"5456140674028019486\">⚡️</tg-emoji> <b>عدد سقف بیننده همزمان را بفرستید (یا</b> <code>0</code> = <b>نامحدود) :</b>",
+		limitInvalid: "<tg-emoji emoji-id=\"5210952531676504517\">❌</tg-emoji> <b>عدد نامعتبر است. یک عدد صحیح ۰ یا بزرگ‌تر بفرستید.</b>",
+		limitUpdated: "<tg-emoji emoji-id=\"5206607081334906820\">✔️</tg-emoji> <b>سقف بیننده همزمان روی %s ذخیره شد.</b>",
 
-		adminsTitle:        "<b>مدیران مجاز</b>",
+		adminsTitle:        "<tg-emoji emoji-id=\"5431609822288033666\">🤫</tg-emoji> <b>مدیران مجاز</b>",
 		adminsPrimaryTag:   "اصلی (کانفیگ سرور)",
-		adminsExtraEmpty:   "هیچ مدیر اضافه‌ای ثبت نشده است.",
-		adminsPrompt:       "شناسه عددی تلگرام کاربر جدید را بفرستید (فقط عدد):",
-		adminsInvalidID:    "شناسه باید یک عدد مثبت تلگرام باشد (مثل <code>123456789</code>).",
-		adminsAdded:        "کاربر <code>%d</code> به مدیران مجاز اضافه شد.",
-		adminsAlreadyAdded: "کاربر <code>%d</code> از قبل در لیست مدیران هست.",
-		adminsRemoved:      "دسترسی کاربر <code>%d</code> برداشته شد.",
-		adminsNotFound:     "این شناسه در لیست مدیران اضافه پیدا نشد.",
-		adminsCannotDelOwn: "مدیران اصلی از فایل تنظیمات سرور خوانده می‌شوند و از اینجا حذف نمی‌شوند.",
+		adminsExtraEmpty:   "<tg-emoji emoji-id=\"5334544901428229844\">ℹ️</tg-emoji> <i>هیچ مدیر اضافه‌ای ثبت نشده است.</i>",
+		adminsPrompt:       "<tg-emoji emoji-id=\"5427168083074628963\">💎</tg-emoji> <b>شناسه عددی تلگرام کاربر جدید را بفرستید (فقط عدد) :</b> <tg-emoji emoji-id=\"5406745015365943482\">⬇️</tg-emoji>",
+		adminsInvalidID:    "<tg-emoji emoji-id=\"5210952531676504517\">❌</tg-emoji> <b>شناسه باید یک عدد مثبت تلگرام باشد (مثل <code>123456789</code>).</b>",
+		adminsAdded:        "<tg-emoji emoji-id=\"5206607081334906820\">✔️</tg-emoji> <b>کاربر <code>%d</code> به مدیران مجاز اضافه شد.</b>",
+		adminsAlreadyAdded: "<tg-emoji emoji-id=\"5447644880824181073\">⚠️</tg-emoji> <b>کاربر <code>%d</code> از قبل در لیست مدیران هست.</b>",
+		adminsRemoved:      "<tg-emoji emoji-id=\"5445267414562389170\">🗑</tg-emoji> <b>دسترسی کاربر <code>%d</code> برداشته شد.</b>",
+		adminsNotFound:     "<tg-emoji emoji-id=\"5210952531676504517\">❌</tg-emoji> <b>این شناسه در لیست مدیران اضافه پیدا نشد.</b>",
+		adminsCannotDelOwn: "<tg-emoji emoji-id=\"5260293700088511294\">⛔️</tg-emoji> <b>مدیران اصلی از فایل تنظیمات سرور خوانده می‌شوند و از اینجا حذف نمی‌شوند.</b>",
 
-		botsTitle:          "<b>مدیریت بات‌های استریم</b>",
+		botsTitle:          "<tg-emoji emoji-id=\"5906719881960628094\">🤖</tg-emoji> <b>مدیریت بات‌های استریم</b>",
 		botsConfigTag:      "کانفیگ",
 		botsDynamicTag:     "افزوده‌شده",
 		botsConcLabel:      "همزمانی هر بات",
-		botsPrompt:         "توکن بات یا چند توکن را بفرستید (با کاما یا خط جدید جدا کنید).\nپیام شما پس از دریافت بلافاصله از چت پاک می‌شود تا توکن باقی نماند.",
-		botsParseInvalid:   "فرمت توکن درست نبود. توکن معتبر از @BotFather بفرستید (مثل <code>123456:ABC...</code>).",
-		botsAddedItem:      "• بات <code>%s</code> وصل و ذخیره شد.",
-		botsDuplicateItem:  "• بات <code>#%d</code> از قبل در استخر هست.",
-		botsFailedItem:     "• اتصال بات <code>#%d</code> ناموفق بود: %s",
-		botsNeedChannelTip: "یادآوری: بات‌های جدید را در کانال خصوصی <b>ادمین</b> کنید تا بتوانند فایل‌ها را بخوانند.",
-		botsCheckTitle:     "<b>نتیجه تست دسترسی به کانال</b>",
-		botsCheckNoChan:    "هنوز کانالی تنظیم نشده است. اول از بخش تنظیمات کانال را وصل کنید.",
+		botsPrompt:         "<tg-emoji emoji-id=\"5906719881960628094\">🤖</tg-emoji> <b>توکن بات یا چند توکن را بفرستید (با کاما یا خط جدید جدا کنید) :</b>\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5251203410396458957\">🛡</tg-emoji> <i>پیام شما پس از دریافت بلافاصله از چت پاک می‌شود تا توکن باقی نماند.</i>",
+		botsParseInvalid:   "<tg-emoji emoji-id=\"5210952531676504517\">❌</tg-emoji> <b>فرمت توکن درست نبود. توکن معتبر از @BotFather بفرستید (مثل <code>123456:ABC...</code>).</b>",
+		botsAddedItem:      "<tg-emoji emoji-id=\"5206607081334906820\">✔️</tg-emoji> بات <code>%s</code> وصل و ذخیره شد.",
+		botsDuplicateItem:  "<tg-emoji emoji-id=\"5447644880824181073\">⚠️</tg-emoji> بات <code>#%d</code> از قبل در استخر هست.",
+		botsFailedItem:     "<tg-emoji emoji-id=\"5210952531676504517\">❌</tg-emoji> اتصال بات <code>#%d</code> ناموفق بود : %s",
+		botsNeedChannelTip: "<tg-emoji emoji-id=\"5422439311196834318\">💡</tg-emoji> <b>یادآوری :</b> بات‌های جدید را در کانال خصوصی <b>ادمین</b> کنید تا بتوانند فایل‌ها را بخوانند.",
+		botsCheckTitle:     "<tg-emoji emoji-id=\"5444856076954520455\">🧾</tg-emoji> <b>نتیجه تست دسترسی به کانال</b>",
+		botsCheckNoChan:    "<tg-emoji emoji-id=\"5420323339723881652\">⚠️</tg-emoji> <b>هنوز کانالی تنظیم نشده است. اول از بخش تنظیمات کانال را وصل کنید.</b>",
 		botsCheckOK:        "دسترسی دارد",
 		botsCheckDenied:    "ادمین کانال نیست",
 		botsCheckOffline:   "آفلاین",
-		botsConcTitle:      "<b>تنظیم همزمانی هر بات</b>\n\nهر چه تعداد بالاتر باشد سرعت خواندن از تلگرام بیشتر است (پیش‌فرض: ۲).",
-		botsConcUpdated:    "همزمانی هر بات روی <b>%d</b> ذخیره شد.",
-		botsDelTitle:       "<b>حذف بات استریم</b>\n\nفقط بات‌هایی که از داخل ربات اضافه شده‌اند قابل حذف‌اند:",
-		botsDelEmpty:       "هیچ بات افزوده‌شده‌ای برای حذف وجود ندارد.",
-		botsDelConfirm:     "بات <code>%s</code> قطع و از لیست حذف شود؟",
-		botsDeleted:        "بات <code>#%d</code> حذف شد.",
-		botsProtected:      "بات‌های اصلی داخل فایل کانفیگ سرور قابل حذف از اینجا نیستند.",
-		botsNotFound:       "این بات در لیست استخر پیدا نشد.",
+		botsConcTitle:      "<tg-emoji emoji-id=\"5224607267797606837\">☄️</tg-emoji> <b>تنظیم همزمانی هر بات</b>\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5334544901428229844\">ℹ️</tg-emoji> <b>هر چه تعداد بالاتر باشد سرعت خواندن از تلگرام بیشتر است (پیش‌فرض : ۲).</b>",
+		botsConcUpdated:    "<tg-emoji emoji-id=\"5206607081334906820\">✔️</tg-emoji> <b>همزمانی هر بات روی %d ذخیره شد.</b>",
+		botsDelTitle:       "<tg-emoji emoji-id=\"5445267414562389170\">🗑</tg-emoji> <b>حذف بات استریم</b>\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5334544901428229844\">ℹ️</tg-emoji> <b>فقط بات‌هایی که از داخل ربات اضافه شده‌اند قابل حذف‌اند :</b>",
+		botsDelEmpty:       "<tg-emoji emoji-id=\"5334544901428229844\">ℹ️</tg-emoji> <b>هیچ بات افزوده‌شده‌ای برای حذف وجود ندارد.</b>",
+		botsDelConfirm:     "<tg-emoji emoji-id=\"5420323339723881652\">⚠️</tg-emoji> <b>بات <code>%s</code> قطع و از لیست حذف شود؟</b>",
+		botsDeleted:        "<tg-emoji emoji-id=\"5445267414562389170\">🗑</tg-emoji> <b>بات <code>#%d</code> حذف شد.</b>",
+		botsProtected:      "<tg-emoji emoji-id=\"5260293700088511294\">⛔️</tg-emoji> <b>بات‌های اصلی داخل فایل کانفیگ سرور قابل حذف از اینجا نیستند.</b>",
+		botsNotFound:       "<tg-emoji emoji-id=\"5210952531676504517\">❌</tg-emoji> <b>این بات در لیست استخر پیدا نشد.</b>",
 
-		cacheTitle:            "<b>مدیریت کش و حافظه</b>",
+		cacheTitle:            "<tg-emoji emoji-id=\"5231200819986047254\">📊</tg-emoji> <b>مدیریت کش و حافظه</b>",
 		cacheDiskLabel:        "کش دیسک (L2 LRU)",
 		cacheRAMLabel:         "کش رم داغ (L1 RAM)",
 		cacheReadaheadLabel:   "پیش‌خوانی متوالی",
 		cacheFreeSpaceLabel:   "فضای آزاد پارتیشن",
 		cacheHitRateLabel:     "نرخ اصابت کش",
 		cacheEvictionsLabel:   "حذف خودکار (LRU)",
-		cacheDiskTitle:        "<b>سقف کش دیسک (L2)</b>\n\nتکه‌های ۱ مگابایتی ویدیو روی دیسک نگه داشته می‌شوند و با پر شدن سقف، قدیمی‌ها خودکار پاک می‌شوند.",
-		cacheRAMTitle:         "<b>کش رم داغ (L1 RAM)</b>\n\nتکه‌های پرتکرار بین تمام بیننده‌ها در رم به اشتراک گذاشته می‌شوند تا دیسک درگیر نشود.",
-		cacheReadaheadTitle:   "<b>پیش‌خوانی متوالی</b>\n\nتعداد بلوک‌های ۱ مگابایتی که هنگام پخش منظم پیشاپیش خوانده می‌شوند.",
-		cacheDiskPrompt:       "حجم جدید کش دیسک را بفرستید، مثلاً <code>5GB</code> یا <code>512MB</code> (یا <code>0</code> برای خاموش):",
-		cacheRAMPrompt:        "حجم جدید کش رم را بفرستید (حداکثر ۴ گیگ)، مثلاً <code>256MB</code> یا <code>1GB</code> (یا <code>0</code> برای خاموش):",
-		cacheSizeInvalid:      "مقدار حجم معتبر نیست. مثالی مثل <code>512MB</code>، <code>10GB</code> یا <code>0</code> بفرستید.",
-		cacheDiskTooBig:       "فضای دیسک کافی نیست. حداکثر سقف ایمن روی این پارتیشن با حفظ حاشیه امن: <b>%s</b>.",
-		cacheRAMTooBig:        "حداکثر سقف مجاز کش رم <b>4.00 GiB</b> است.",
-		cacheDiskUpdated:      "سقف کش دیسک روی <b>%s</b> تنظیم و ذخیره شد.",
-		cacheRAMUpdated:       "سقف کش رم روی <b>%s</b> تنظیم و ذخیره شد.",
-		cacheReadaheadUpdated: "پیش‌خوانی روی <b>%d بلوک</b> تنظیم و ذخیره شد.",
+		cacheDiskTitle:        "<tg-emoji emoji-id=\"5341715473882955310\">⚙️</tg-emoji> <b>سقف کش دیسک (L2)</b>\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5422439311196834318\">💡</tg-emoji> <b>تکه‌های ۱ مگابایتی ویدیو روی دیسک نگه داشته می‌شوند و با پر شدن سقف، قدیمی‌ها خودکار پاک می‌شوند.</b>",
+		cacheRAMTitle:         "<tg-emoji emoji-id=\"5431609822288033666\">🤫</tg-emoji> <b>کش رم داغ (L1 RAM)</b>\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5422439311196834318\">💡</tg-emoji> <b>تکه‌های پرتکرار بین تمام بیننده‌ها در رم به اشتراک گذاشته می‌شوند تا دیسک درگیر نشود.</b>",
+		cacheReadaheadTitle:   "<tg-emoji emoji-id=\"5467538555158943525\">💭</tg-emoji> <b>پیش‌خوانی متوالی</b>\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5422439311196834318\">💡</tg-emoji> <b>تعداد بلوک‌های ۱ مگابایتی که هنگام پخش منظم پیشاپیش خوانده می‌شوند.</b>",
+		cacheDiskPrompt:       "<tg-emoji emoji-id=\"5462956611033117422\">📀</tg-emoji> <b>حجم جدید کش دیسک را بفرستید، مثلاً <code>5GB</code> یا <code>512MB</code> (یا <code>0</code> برای خاموش) :</b>",
+		cacheRAMPrompt:        "<tg-emoji emoji-id=\"5803401351278892713\">💻</tg-emoji> <b>حجم جدید کش رم را بفرستید (حداکثر ۴ گیگ)، مثلاً <code>256MB</code> یا <code>1GB</code> (یا <code>0</code> برای خاموش) :</b>",
+		cacheSizeInvalid:      "<tg-emoji emoji-id=\"5210952531676504517\">❌</tg-emoji> <b>مقدار حجم معتبر نیست. مثالی مثل <code>512MB</code>، <code>10GB</code> یا <code>0</code> بفرستید.</b>",
+		cacheDiskTooBig:       "<tg-emoji emoji-id=\"5447644880824181073\">⚠️</tg-emoji> <b>فضای دیسک کافی نیست. حداکثر سقف ایمن روی این پارتیشن با حفظ حاشیه امن : %s</b>",
+		cacheRAMTooBig:        "<tg-emoji emoji-id=\"5447644880824181073\">⚠️</tg-emoji> <b>حداکثر سقف مجاز کش رم 4.00 GiB است.</b>",
+		cacheDiskUpdated:      "<tg-emoji emoji-id=\"5206607081334906820\">✔️</tg-emoji> <b>سقف کش دیسک روی %s تنظیم و ذخیره شد.</b>",
+		cacheRAMUpdated:       "<tg-emoji emoji-id=\"5206607081334906820\">✔️</tg-emoji> <b>سقف کش رم روی %s تنظیم و ذخیره شد.</b>",
+		cacheReadaheadUpdated: "<tg-emoji emoji-id=\"5206607081334906820\">✔️</tg-emoji> <b>پیش‌خوانی روی %d بلوک تنظیم و ذخیره شد.</b>",
 
-		statusTitle:       "<b>وضعیت زنده سرویس</b>",
+		statusTitle:       "<tg-emoji emoji-id=\"5231200819986047254\">📊</tg-emoji> <b>وضعیت زنده سرویس</b>",
 		statusUptimeLabel: "مدت روشن‌بودن",
-		statusStreamHdr:   "<b>استریم زنده</b>",
-		statusProcRAMHdr:  "<b>حافظه و دیسک</b>",
-		statusBotsHeader:  "<b>بات‌های استریم</b>",
+		statusStreamHdr:   "<tg-emoji emoji-id=\"5264919878082509254\">▶️</tg-emoji> <b>استریم زنده</b>",
+		statusProcRAMHdr:  "<tg-emoji emoji-id=\"5341715473882955310\">⚙️</tg-emoji> <b>حافظه و دیسک</b>",
+		statusBotsHeader:  "<tg-emoji emoji-id=\"5906719881960628094\">🤖</tg-emoji> <b>بات‌های استریم</b>",
 		statusBotReady:    "آماده",
 		statusBotOffline:  "قطع",
-		statusCacheHeader: "<b>وضعیت کش</b>",
+		statusCacheHeader: "<tg-emoji emoji-id=\"5231200819986047254\">📊</tg-emoji> <b>وضعیت کش</b>",
 		statusCacheOff:    "غیرفعال",
-		statusLinksHeader: "<b>آمار لینک‌ها</b>",
-		cacheClearConfirm: "تمام فایل‌های کش ویدیو از دیسک و رم پاک شوند؟ (لینک‌های فعال سالم می‌مانند.)",
-		cacheCleared:      "کش دیسک و رم پاک‌سازی شد.",
+		statusLinksHeader: "<tg-emoji emoji-id=\"5451882707875276247\">🕯</tg-emoji> <b>آمار لینک‌ها</b>",
+		cacheClearConfirm: "<tg-emoji emoji-id=\"5420323339723881652\">⚠️</tg-emoji> <b>تمام فایل‌های کش ویدیو از دیسک و رم پاک شوند؟ </b><i>(لینک‌های فعال سالم می‌مانند.)</i>",
+		cacheCleared:      "<tg-emoji emoji-id=\"5206607081334906820\">✔️</tg-emoji> <b>کش دیسک و رم پاک‌سازی شد.</b>",
 
-		relaysTitle:       "<b>ناوگان رله‌های ایران</b>",
+		relaysTitle:       "<tg-emoji emoji-id=\"5195033767969839232\">🚀</tg-emoji> <b>ناوگان رله‌های ایران</b>",
 		relaysModeLabel:   "حالت صدور لینک",
 		relaysModeSingle:  "تکی (دامنه فعال)",
 		relaysModeRR:      "چرخشی بین رله‌های فعال (Round-Robin)",
-		relaysEmpty:       "هنوز رله‌ای ثبت نشده است. با «افزودن رله» آدرس سرور ایران را ثبت کنید.",
-		relaysPrompt:      "آدرس رله یا نام و آدرس را بفرستید:\n\nمثال:\n<code>https://ir1.example.ir</code>\nیا:\n<code>تهران-۱ https://ir1.example.ir</code>",
-		relaysInvalid:     "آدرس رله معتبر نیست. باید با <code>http://</code> یا <code>https://</code> شروع شود.",
-		relaysAdded:       "رله <b>%s</b> ثبت شد.\n<code>%s</code>\nوضعیت زنده: %s",
-		relaysDuplicate:   "این آدرس رله از قبل ثبت شده است:\n<code>%s</code>\nوضعیت زنده: %s",
-		relaysCheckTitle:  "<b>نتیجه تست سلامت ناوگان</b>",
+		relaysEmpty:       "<tg-emoji emoji-id=\"5420323339723881652\">⚠️</tg-emoji> <b>هنوز رله‌ای ثبت نشده است. با «افزودن رله» آدرس سرور ایران را ثبت کنید.</b>",
+		relaysPrompt:      "<tg-emoji emoji-id=\"5397782960512444700\">📌</tg-emoji> <b>آدرس رله یا نام و آدرس را ارسال کنید :</b>\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5422439311196834318\">💡</tg-emoji> مثال¹ :\n<code>https://ir1.example.ir</code>\n<tg-emoji emoji-id=\"5422439311196834318\">💡</tg-emoji> مثال² :\n<code>Tehran-1 https://ir1.example.ir</code>\n‏ <b>« ════════════════════════ »</b>",
+		relaysInvalid:     "<tg-emoji emoji-id=\"5210952531676504517\">❌</tg-emoji> <b>آدرس رله معتبر نیست. باید با <code>http://</code> یا <code>https://</code> شروع شود.</b>",
+		relaysAdded:       "<tg-emoji emoji-id=\"5397916757333654639\">➕</tg-emoji> رله <b>%s</b> ثبت شد.\n\n<code>%s</code>\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5231012545799666522\">🔍</tg-emoji> <b>وضعیت زنده :</b> %s",
+		relaysDuplicate:   "<tg-emoji emoji-id=\"5447644880824181073\">⚠️</tg-emoji> <b>این آدرس رله از قبل ثبت شده است :</b>\n\n<code>%s</code>\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5231012545799666522\">🔍</tg-emoji> <b>وضعیت زنده :</b> %s",
+		relaysCheckTitle:  "<tg-emoji emoji-id=\"5451882707875276247\">🕯</tg-emoji> <b>نتیجه تست سلامت ناوگان</b>",
 		relaysOriginTag:   "سرور اصلی (Origin)",
 		relaysOnline:      "آنلاین (%d ms)",
 		relaysOffline:     "آفلاین (%s)",
-		relaysRemoved:     "رله حذف شد.",
-		relaysNotFound:    "رله پیدا نشد.",
+		relaysRemoved:     "<tg-emoji emoji-id=\"5445267414562389170\">🗑</tg-emoji> <b>رله حذف شد.</b>",
+		relaysNotFound:    "<tg-emoji emoji-id=\"5210952531676504517\">❌</tg-emoji> <b>رله پیدا نشد.</b>",
 		relaysUseDone:     "دامنه فعال پخش روی %s قرار گرفت.",
 		relaysEnabledTag:  "فعال",
 		relaysDisabledTag: "غیرفعال",
-		relaysModeUpdated: "حالت صدور لینک روی <b>%s</b> ذخیره شد.",
+		relaysModeUpdated: "<tg-emoji emoji-id=\"5206607081334906820\">✔️</tg-emoji> <b>حالت صدور لینک روی %s ذخیره شد.</b>",
 
 		btnAPIKeys:       "مدیریت API",
 		btnAPICreate:     "ساخت API Key",
@@ -556,39 +603,39 @@ var catalogTexts = map[string]texts{
 		btnMetricFiles:   "تعداد فایل (Files)",
 		btnMetricSpace:   "حجم فضا (GB/MB)",
 
-		apiTitle:             "<b>پنل اتوماسیون و مدیریت API</b>",
+		apiTitle:             "<tg-emoji emoji-id=\"5361741454685256344\">🎮</tg-emoji> <b>پنل اتوماسیون و مدیریت API</b>",
 		apiEndpointLabel:     "اندپوینت فعال API",
 		apiPrefixLabel:       "مسیر روت API",
 		apiKeysCountLabel:    "کلیدهای API",
 		apiTotalUsageLabel:   "مصرف کل",
-		apiEmpty:             "هنوز هیچ API Key ساخته نشده است. با دکمه «ساخت API Key» اولین کلید را بسازید.",
-		apiCreatePrompt:      "یک نام دلخواه برای این API Key بفرستید (مثلاً <code>AutoUploader</code> یا <code>SitePanel</code>):",
-		apiCreatedSuccess:    "<b>API Key جدید ساخته شد</b>\n\n<b>نام:</b> %s\n<b>کلید API:</b>\n<code>%s</code>\n\n<b>اندپوینت آپلود خودکار فایل:</b>\n<code>POST %s/upload</code>\n<b>اندپوینت آپلود از لینک (فیلم/زیرنویس):</b>\n<code>POST %s/upload-url</code>\n\nهدر احراز هویت:\n<code>Authorization: Bearer %s</code>",
-		apiEndpointTitle:     "<b>تنظیمات اندپوینت API</b>",
-		apiBaseURLPrompt:     "دامنه پایه جدید API را بفرستید (مثلاً <code>https://api.example.com</code>):",
-		apiPrefixPrompt:      "مسیر روت جدید API را بفرستید (مثلاً <code>/api/v1</code> یا <code>/v2/ingest</code>):",
-		apiEndpointUpdated:   "اندپوینت API به‌روزرسانی شد:\n<code>%s</code>",
-		apiEndpointReset:     "دامنه API به آدرس پیش‌فرض سرور بازگشت.",
-		apiEndpointInvalid:   "آدرس یا مسیر اندپوینت معتبر نیست.",
+		apiEmpty:             "<tg-emoji emoji-id=\"5334544901428229844\">ℹ️</tg-emoji> <b>هنوز هیچ API Key ساخته نشده است. با دکمه «ساخت API Key» اولین کلید را بسازید.</b>",
+		apiCreatePrompt:      "<tg-emoji emoji-id=\"5397916757333654639\">➕</tg-emoji> <b>یک نام دلخواه برای این API Key بفرستید (مثلاً <code>AutoUploader</code> یا <code>SitePanel</code>) :</b> <tg-emoji emoji-id=\"5406745015365943482\">⬇️</tg-emoji>",
+		apiCreatedSuccess:    "<tg-emoji emoji-id=\"5206607081334906820\">✔️</tg-emoji> <b>API Key جدید ساخته شد</b>\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5222444124698853913\">🔖</tg-emoji> <b>نام :</b> %s\n<tg-emoji emoji-id=\"5296369303661067030\">🔒</tg-emoji> <b>کلید API :</b>\n<code>%s</code>\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5271604874419647061\">🔗</tg-emoji> <b>اندپوینت آپلود خودکار فایل :</b>\n<code>POST %s/upload</code>\n<tg-emoji emoji-id=\"5271604874419647061\">🔗</tg-emoji> <b>اندپوینت آپلود از لینک (فیلم/زیرنویس) :</b>\n<code>POST %s/upload-url</code>\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5251203410396458957\">🛡</tg-emoji> <b>هدر احراز هویت :</b>\n<code>Authorization: Bearer %s</code>",
+		apiEndpointTitle:     "<tg-emoji emoji-id=\"5282843764451195532\">🖥</tg-emoji> <b>تنظیمات اندپوینت API</b>",
+		apiBaseURLPrompt:     "<tg-emoji emoji-id=\"5282843764451195532\">🖥</tg-emoji> <b>دامنه پایه جدید API را بفرستید (مثلاً <code>https://api.example.com</code>) :</b> <tg-emoji emoji-id=\"5406745015365943482\">⬇️</tg-emoji>",
+		apiPrefixPrompt:      "<tg-emoji emoji-id=\"5397782960512444700\">📌</tg-emoji> <b>مسیر روت جدید API را بفرستید (مثلاً <code>/api/v1</code> یا <code>/v2/ingest</code>) :</b> <tg-emoji emoji-id=\"5406745015365943482\">⬇️</tg-emoji>",
+		apiEndpointUpdated:   "<tg-emoji emoji-id=\"5206607081334906820\">✔️</tg-emoji> <b>اندپوینت API به‌روزرسانی شد :</b>\n<code>%s</code>",
+		apiEndpointReset:     "<tg-emoji emoji-id=\"5206607081334906820\">✔️</tg-emoji> <b>دامنه API به آدرس پیش‌فرض سرور بازگشت.</b>",
+		apiEndpointInvalid:   "<tg-emoji emoji-id=\"5210952531676504517\">❌</tg-emoji> <b>آدرس یا مسیر اندپوینت معتبر نیست.</b>",
 		apiStatusActive:      "فعال",
 		apiStatusFrozen:      "فریز موقت تا %s",
 		apiStatusBanned:      "مسدود (Banned)",
-		apiKeyNotFound:       "API Key پیدا نشد.",
-		apiBannedDone:        "کلید API مسدود (Ban) شد و بلافاصله از کار افتاد.",
-		apiUnbannedDone:      "مسدودیت کلید API برداشته شد.",
-		apiFreezeTitle:       "<b>فریز موقت API Key</b>\n\nمدت زمان منقضی شدن موقت کلید را انتخاب کنید:",
-		apiFreezeCustomPrmpt: "مدت زمان فریز موقت را بفرستید (مثلاً <code>30m</code>، <code>6h</code>، <code>2d</code>):",
-		apiFrozenDone:        "کلید API تا <code>%s</code> فریز شد.",
-		apiUnfrozenDone:      "فریز موقت کلید API لغو شد و کلید دوباره فعال است.",
-		apiLimitsTitle:       "<b>تنظیم محدودیت‌های API Key</b>\n\nبازه زمانی مورد نظر را برای محدود کردن درخواست (Rebs)، تعداد فایل و حجم فضا انتخاب کنید:",
-		apiLimitWinTitle:     "<b>محدودیت‌های %s</b>\n\nگزینه مورد نظر را برای تغییر انتخاب کنید (مقدار <code>0</code> یعنی نامحدود):",
-		apiLimitValPrompt:    "مقدار جدید را بفرستید (مثلاً برای تعداد: <code>1</code> یا <code>100</code> — برای فضا: <code>1GB</code> یا <code>500MB</code> — یا <code>0</code> برای نامحدود):",
-		apiLimitInvalid:      "مقدار واردشده معتبر نیست.",
-		apiLimitUpdated:      "محدودیت کلید API ذخیره و اعمال شد.",
-		apiDelConfirm:        "کلید <b>%s</b> و تمام آمار مصرف آن برای همیشه حذف شوند؟",
-		apiDeletedDone:       "کلید API حذف شد.",
+		apiKeyNotFound:       "<tg-emoji emoji-id=\"5210952531676504517\">❌</tg-emoji> <b>API Key پیدا نشد.</b>",
+		apiBannedDone:        "<tg-emoji emoji-id=\"5260293700088511294\">⛔️</tg-emoji> <b>کلید API مسدود (Ban) شد و بلافاصله از کار افتاد.</b>",
+		apiUnbannedDone:      "<tg-emoji emoji-id=\"5416081784641168838\">🟢</tg-emoji> <b>مسدودیت کلید API برداشته شد.</b>",
+		apiFreezeTitle:       "<tg-emoji emoji-id=\"5449449325434266744\">❄️</tg-emoji> <b>فریز موقت API Key</b>\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5386367538735104399\">⌛</tg-emoji> <b>مدت زمان منقضی شدن موقت کلید را انتخاب کنید :</b>",
+		apiFreezeCustomPrmpt: "<tg-emoji emoji-id=\"5386367538735104399\">⌛</tg-emoji> <b>مدت زمان فریز موقت را بفرستید (مثلاً <code>30m</code>، <code>6h</code>، <code>2d</code>) :</b>",
+		apiFrozenDone:        "<tg-emoji emoji-id=\"5449449325434266744\">❄️</tg-emoji> <b>کلید API تا <code>%s</code> فریز شد.</b>",
+		apiUnfrozenDone:      "<tg-emoji emoji-id=\"5416081784641168838\">🟢</tg-emoji> <b>فریز موقت کلید API لغو شد و کلید دوباره فعال است.</b>",
+		apiLimitsTitle:       "<tg-emoji emoji-id=\"5447644880824181073\">⚠️</tg-emoji> <b>تنظیم محدودیت‌های API Key</b>\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5413879192267805083\">🗓</tg-emoji> <b>بازه زمانی مورد نظر را برای محدود کردن درخواست (Rebs)، تعداد فایل و حجم فضا انتخاب کنید :</b>",
+		apiLimitWinTitle:     "<tg-emoji emoji-id=\"5413879192267805083\">🗓</tg-emoji> <b>محدودیت‌های %s</b>\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5334544901428229844\">ℹ️</tg-emoji> <b>گزینه مورد نظر را برای تغییر انتخاب کنید (مقدار <code>0</code> یعنی نامحدود) :</b>",
+		apiLimitValPrompt:    "<tg-emoji emoji-id=\"5395444784611480792\">✏️</tg-emoji> <b>مقدار جدید را بفرستید (مثلاً برای تعداد : <code>1</code> یا <code>100</code> — برای فضا : <code>1GB</code> یا <code>500MB</code> — یا <code>0</code> برای نامحدود) :</b>",
+		apiLimitInvalid:      "<tg-emoji emoji-id=\"5210952531676504517\">❌</tg-emoji> <b>مقدار واردشده معتبر نیست.</b>",
+		apiLimitUpdated:      "<tg-emoji emoji-id=\"5206607081334906820\">✔️</tg-emoji> <b>محدودیت کلید API ذخیره و اعمال شد.</b>",
+		apiDelConfirm:        "<tg-emoji emoji-id=\"5420323339723881652\">⚠️</tg-emoji> <b>کلید %s و تمام آمار مصرف آن برای همیشه حذف شوند؟</b>",
+		apiDeletedDone:       "<tg-emoji emoji-id=\"5445267414562389170\">🗑</tg-emoji> <b>کلید API حذف شد.</b>",
 
-		internalError: "خطای داخلی سرور رخ داد. لاگ سرویس را بررسی کنید.",
+		internalError: "<tg-emoji emoji-id=\"5210952531676504517\">❌</tg-emoji> <b>خطای داخلی سرور رخ داد. لاگ سرویس را بررسی کنید.</b>",
 	},
 	"en": {
 		unauthorized: "Access to this bot is restricted to authorized admins.",
@@ -651,7 +698,7 @@ var catalogTexts = map[string]texts{
 		menuCacheLabel:   "Disk cache",
 		menuDomainLabel:  "Stream base",
 		menuHint:         "Send a <code>t.me/c/...</code> link, a message ID, or forward a channel video post here.",
-		helpBody:         "<b>Space Stream Help</b>\n\n• Send a <code>t.me/c/...</code> link, message ID, or forward a channel post to generate a direct HTTPS URL for VLC and MX Player.\n• Use <code>/bots</code> to hot-add or remove stream bots without restarting.\n• Use <code>/cache</code> to resize Disk LRU and L1 RAM caches or adjust read-ahead live.\n\n<b>Commands:</b>\n<code>/link</code> — Create stream link\n<code>/links</code> — Manage & revoke active links\n<code>/bots</code> — Manage stream bot pool & concurrency\n<code>/cache</code> — Resize disk cache, RAM cache & read-ahead\n<code>/settings</code> — Channel, relay domain, edge cache, viewer limit, admins\n<code>/status</code> — Live bandwidth, viewers, bots, and cache metrics\n<code>/channel</code> — Set or switch private channel\n<code>/cancel</code> — Cancel current step",
+		helpBody:         "<b>Space Stream Help</b>\n\n• Send a <code>t.me/c/...</code> link, message ID, or forward a channel post to generate a direct HTTPS URL for VLC and MX Player.\n• Use <code>/bots</code> to hot-add or remove stream bots without restarting.\n• Use <code>/cache</code> to resize Disk LRU and L1 RAM caches or adjust read-ahead live.\n• Use <code>/api</code> to create API keys, configure endpoints, and set daily/weekly/monthly quotas.\n\n<b>Commands:</b>\n<code>/start</code> — Open main menu & overview\n<code>/link</code> — Create stream link\n<code>/links</code> — Manage & revoke active links\n<code>/bots</code> — Manage stream bot pool & concurrency\n<code>/cache</code> — Resize disk cache, RAM cache & read-ahead\n<code>/api</code> — API keys, endpoints, quotas, freeze & ban controls\n<code>/relays</code> — Iran edge relays fleet, health checks & Round-Robin\n<code>/settings</code> — Channel, relay domain, edge cache, viewer limit, admins\n<code>/status</code> — Live bandwidth, viewers, bots, and cache metrics\n<code>/channel</code> — Set or switch private channel\n<code>/lang</code> — Switch bot interface language (FA/EN)\n<code>/help</code> — Show this help message\n<code>/cancel</code> — Cancel current step",
 
 		langPrompt:  "Choose interface language:",
 		langUpdated: "Interface language saved as <b>English</b>.",
@@ -1064,13 +1111,23 @@ func renderIssuedLinkText(lang string, l store.Link, publicBaseURL string) strin
 	t := getTexts(lang)
 	streamURL := l.StreamURL(publicBaseURL)
 	var b strings.Builder
-	b.WriteString(t.linkIssuedTitle)
-	b.WriteString("\n\n")
-	b.WriteString(fmt.Sprintf("<b>%s</b> (%s)\n", html.EscapeString(l.FileName), formatBytes(l.FileSize)))
-	b.WriteString(fmt.Sprintf("<code>#%d</code> • <code>%s</code>\n", l.MessageID, html.EscapeString(l.MIME)))
-	b.WriteString(fmt.Sprintf("<b>%s:</b> %s\n", t.linkExpiryLabel, html.EscapeString(formatExpiryType(t, l.ExpiryType))))
-	b.WriteString(fmt.Sprintf("<b>%s:</b> <code>%s</code>\n\n", t.linkExpiresAtLabel, html.EscapeString(formatExpiresAt(t, l))))
-	b.WriteString(fmt.Sprintf("<b>VLC / MX Player:</b>\n<code>%s</code>\n\n", html.EscapeString(streamURL)))
+	if lang == "en" {
+		b.WriteString(t.linkIssuedTitle)
+		b.WriteString("\n\n")
+		b.WriteString(fmt.Sprintf("<b>%s</b> (%s)\n", html.EscapeString(l.FileName), formatBytes(l.FileSize)))
+		b.WriteString(fmt.Sprintf("<code>#%d</code> • <code>%s</code>\n", l.MessageID, html.EscapeString(l.MIME)))
+		b.WriteString(fmt.Sprintf("<b>%s:</b> %s\n", t.linkExpiryLabel, html.EscapeString(formatExpiryType(t, l.ExpiryType))))
+		b.WriteString(fmt.Sprintf("<b>%s:</b> <code>%s</code>\n\n", t.linkExpiresAtLabel, html.EscapeString(formatExpiresAt(t, l))))
+		b.WriteString(fmt.Sprintf("<b>VLC / MX Player:</b>\n<code>%s</code>\n\n", html.EscapeString(streamURL)))
+		b.WriteString(t.linkSecurityNotice)
+		return b.String()
+	}
+	b.WriteString(t.linkIssuedTitle + "\n‏ <b>« ════════════════════════ »</b>\n")
+	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5222444124698853913\">🔖</tg-emoji> <b>%s</b> (%s)\n", html.EscapeString(l.FileName), formatBytes(l.FileSize)))
+	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5397782960512444700\">📌</tg-emoji> <code>#%d</code> • <code>%s</code>\n", l.MessageID, html.EscapeString(l.MIME)))
+	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5386367538735104399\">⌛</tg-emoji> <b>%s :</b> %s\n", t.linkExpiryLabel, html.EscapeString(formatExpiryType(t, l.ExpiryType))))
+	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5413879192267805083\">🗓</tg-emoji> <b>%s :</b> <code>%s</code>\n‏ <b>« ════════════════════════ »</b>\n", t.linkExpiresAtLabel, html.EscapeString(formatExpiresAt(t, l))))
+	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5264919878082509254\">▶️</tg-emoji> <b>VLC / MX Player :</b>\n<code>%s</code>\n‏ <b>« ════════════════════════ »</b>\n", html.EscapeString(streamURL)))
 	b.WriteString(t.linkSecurityNotice)
 	return b.String()
 }

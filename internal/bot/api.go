@@ -91,8 +91,9 @@ type Update struct {
 
 // InlineKeyboardButton is one button in an inline keyboard row.
 type InlineKeyboardButton struct {
-	Text         string `json:"text"`
-	CallbackData string `json:"callback_data,omitempty"`
+	Text              string `json:"text"`
+	CallbackData      string `json:"callback_data,omitempty"`
+	IconCustomEmojiID string `json:"icon_custom_emoji_id,omitempty"`
 }
 
 // InlineKeyboardMarkup is an inline keyboard attached to a bot message.

@@ -1208,8 +1208,8 @@ func (m *Manager) processAddBotInput(ctx context.Context, chatID, userID int64, 
 	kb := &InlineKeyboardMarkup{
 		InlineKeyboard: [][]InlineKeyboardButton{
 			{
-				{Text: t.btnCheckBots, CallbackData: "bots:check"},
-				{Text: t.btnBack, CallbackData: "menu:bots"},
+				{Text: t.btnCheckBots, CallbackData: "bots:check", IconCustomEmojiID: emojiSearch},
+				{Text: t.btnBack, CallbackData: "menu:bots", IconCustomEmojiID: emojiHome},
 			},
 		},
 	}
@@ -1350,7 +1350,7 @@ func (m *Manager) reportActionError(ctx context.Context, cbID string, chatID int
 	var kb *InlineKeyboardMarkup
 	if withCancel {
 		// Detect active chat language when possible; cancel callback handles all languages cleanly.
-		kb = &InlineKeyboardMarkup{InlineKeyboard: [][]InlineKeyboardButton{{{Text: "Cancel / انصراف", CallbackData: "action:cancel"}}}}
+		kb = &InlineKeyboardMarkup{InlineKeyboard: [][]InlineKeyboardButton{{{Text: "Cancel / انصراف", CallbackData: "action:cancel", IconCustomEmojiID: emojiCross}}}}
 	}
 	m.sendHTML(ctx, chatID, htmlMsg, kb)
 }
@@ -1495,39 +1495,57 @@ func (m *Manager) sendActiveLinks(ctx context.Context, chatID int64, editMsgID i
 	baseURL := m.currentBaseURL(ctx)
 	var b strings.Builder
 	b.WriteString(fmt.Sprintf(t.activeLinksHeader, total, page+1, totalPages))
-	b.WriteString("\n\n")
+	if lang == "en" {
+		b.WriteString("\n\n")
+	} else {
+		b.WriteString("\n‏ <b>« ════════════════════════ »</b>\n")
+	}
 	var rows [][]InlineKeyboardButton
 	for i, l := range links {
 		idx := page*linksPerPage + i + 1
 		rem := formatRemaining(lang, l, now)
-		b.WriteString(fmt.Sprintf(
-			"<b>%d.</b> <code>%s</code> (%s)\n   • %s: %s (%s)\n   • <code>%s</code>\n\n",
-			idx,
-			html.EscapeString(l.FileName),
-			formatBytes(l.FileSize),
-			t.linkExpiryLabel, html.EscapeString(formatExpiryType(t, l.ExpiryType)), html.EscapeString(rem),
-			html.EscapeString(l.StreamURL(baseURL)),
-		))
+		if lang == "en" {
+			b.WriteString(fmt.Sprintf(
+				"<b>%d.</b> <code>%s</code> (%s)\n   • %s: %s (%s)\n   • <code>%s</code>\n\n",
+				idx,
+				html.EscapeString(l.FileName),
+				formatBytes(l.FileSize),
+				t.linkExpiryLabel, html.EscapeString(formatExpiryType(t, l.ExpiryType)), html.EscapeString(rem),
+				html.EscapeString(l.StreamURL(baseURL)),
+			))
+		} else {
+			b.WriteString(fmt.Sprintf(
+				"‏ <tg-emoji emoji-id=\"5271837459783638319\">↔️</tg-emoji> ⌝ <b>%d.</b> <code>%s</code> (%s) ⌞ :\n\n"+
+					"<tg-emoji emoji-id=\"5382194935057372936\">⏱</tg-emoji> <b>%s :</b> %s (%s)\n\n"+
+					"<tg-emoji emoji-id=\"5271604874419647061\">🔗</tg-emoji> <b>لینک :</b> <code>%s</code>\n‏ <b>« ════════════════════════ »</b>\n",
+				idx,
+				html.EscapeString(l.FileName),
+				formatBytes(l.FileSize),
+				t.linkExpiryLabel, html.EscapeString(formatExpiryType(t, l.ExpiryType)), html.EscapeString(rem),
+				html.EscapeString(l.StreamURL(baseURL)),
+			))
+		}
 		label := fmt.Sprintf("%s #%d (%s)", t.btnRevoke, idx, truncateLabel(l.FileName, 20))
-		rows = append(rows, []InlineKeyboardButton{{
-			Text:         label,
-			CallbackData: fmt.Sprintf("rev:%s:p%d", l.ID, page),
-		}})
+		rows = append(rows, []InlineKeyboardButton{
+			Text:              label,
+			CallbackData:      fmt.Sprintf("rev:%s:p%d", l.ID, page),
+			IconCustomEmojiID: emojiTrash,
+		})
 	}
 
 	var nav []InlineKeyboardButton
 	if page > 0 {
-		nav = append(nav, InlineKeyboardButton{Text: t.btnPrevPage, CallbackData: fmt.Sprintf("links:page:%d", page-1)})
+		nav = append(nav, InlineKeyboardButton{Text: t.btnPrevPage, CallbackData: fmt.Sprintf("links:page:%d", page-1), IconCustomEmojiID: emojiUp})
 	}
 	if page+1 < totalPages {
-		nav = append(nav, InlineKeyboardButton{Text: t.btnNextPage, CallbackData: fmt.Sprintf("links:page:%d", page+1)})
+		nav = append(nav, InlineKeyboardButton{Text: t.btnNextPage, CallbackData: fmt.Sprintf("links:page:%d", page+1), IconCustomEmojiID: emojiDown})
 	}
 	if len(nav) > 0 {
 		rows = append(rows, nav)
 	}
 	rows = append(rows, []InlineKeyboardButton{
-		{Text: t.btnRevokeAll, CallbackData: "revall:ask"},
-		{Text: t.btnBack, CallbackData: "menu:home"},
+		{Text: t.btnRevokeAll, CallbackData: "revall:ask", IconCustomEmojiID: emojiTrash},
+		{Text: t.btnBack, CallbackData: "menu:home", IconCustomEmojiID: emojiHome},
 	})
 
 	m.deliverHTML(ctx, chatID, editMsgID, strings.TrimSpace(b.String()), &InlineKeyboardMarkup{InlineKeyboard: rows})
@@ -1545,14 +1563,21 @@ func (m *Manager) sendBotsMenu(ctx context.Context, chatID int64, editMsgID int,
 	}
 
 	var b strings.Builder
-	b.WriteString(fmt.Sprintf("%s (%d/%d)\n", t.botsTitle, m.inspector.ReadyCount(), len(statuses)))
-	b.WriteString(fmt.Sprintf("<b>%s:</b> %d\n\n", t.botsConcLabel, conc))
+	if lang == "en" {
+		b.WriteString(fmt.Sprintf("%s (%d/%d)\n", t.botsTitle, m.inspector.ReadyCount(), len(statuses)))
+		b.WriteString(fmt.Sprintf("<b>%s:</b> %d\n\n", t.botsConcLabel, conc))
+	} else {
+		b.WriteString(fmt.Sprintf("%s (%d/%d)\n‏ <b>« ════════════════════════ »</b>\n", t.botsTitle, m.inspector.ReadyCount(), len(statuses)))
+		b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5456140674028019486\">⚡️</tg-emoji> <b>%s :</b> %d\n‏ <b>« ════════════════════════ »</b>\n", t.botsConcLabel, conc))
+	}
 
 	hasDynamic := false
 	for _, bs := range statuses {
 		state := t.statusBotOffline
+		stateIcon := "<tg-emoji emoji-id=\"5411225014148014586\">🔴</tg-emoji>"
 		if bs.Ready {
 			state = t.statusBotReady
+			stateIcon = "<tg-emoji emoji-id=\"5416081784641168838\">🟢</tg-emoji>"
 		}
 		origin := t.botsConfigTag
 		if bs.Dynamic {
@@ -1568,27 +1593,30 @@ func (m *Manager) sendBotsMenu(ctx context.Context, chatID int64, editMsgID int,
 			b.WriteString(fmt.Sprintf("• <code>%s</code> (%s) — %s | active: %d | reads: %d (%s) | floods: %d\n",
 				html.EscapeString(name), origin, state, st.Running, st.Reads, formatBytes(st.ReadBytes), st.Floods))
 		} else {
-			b.WriteString(fmt.Sprintf("• <code>%s</code> (%s) — %s | فعال: %d | خواندن: %d (%s) | Flood: %d\n",
-				html.EscapeString(name), origin, state, st.Running, st.Reads, formatBytes(st.ReadBytes), st.Floods))
+			b.WriteString(fmt.Sprintf("%s <code>%s</code> (%s) — <b>%s</b> | فعال : %d | خواندن : %d (%s) | Flood : %d\n",
+				stateIcon, html.EscapeString(name), origin, state, st.Running, st.Reads, formatBytes(st.ReadBytes), st.Floods))
 		}
+	}
+	if lang != "en" {
+		b.WriteString("‏ <b>« ════════════════════════ »</b>")
 	}
 
 	rows := [][]InlineKeyboardButton{
 		{
-			{Text: t.btnAddBot, CallbackData: "bots:add"},
-			{Text: t.btnCheckBots, CallbackData: "bots:check"},
+			{Text: t.btnAddBot, CallbackData: "bots:add", IconCustomEmojiID: emojiPlus},
+			{Text: t.btnCheckBots, CallbackData: "bots:check", IconCustomEmojiID: emojiSearch},
 		},
 	}
 	row2 := []InlineKeyboardButton{
-		{Text: fmt.Sprintf("%s (%d)", t.btnBotConc, conc), CallbackData: "bots:conc"},
+		{Text: fmt.Sprintf("%s (%d)", t.btnBotConc, conc), CallbackData: "bots:conc", IconCustomEmojiID: emojiBolt},
 	}
 	if hasDynamic {
-		row2 = append(row2, InlineKeyboardButton{Text: t.btnDelBots, CallbackData: "bots:delmenu"})
+		row2 = append(row2, InlineKeyboardButton{Text: t.btnDelBots, CallbackData: "bots:delmenu", IconCustomEmojiID: emojiTrash})
 	}
 	rows = append(rows, row2)
 	rows = append(rows, []InlineKeyboardButton{
-		{Text: t.btnRefresh, CallbackData: "menu:bots"},
-		{Text: t.btnBack, CallbackData: "menu:home"},
+		{Text: t.btnRefresh, CallbackData: "menu:bots", IconCustomEmojiID: emojiRefresh},
+		{Text: t.btnBack, CallbackData: "menu:home", IconCustomEmojiID: emojiHome},
 	})
 	m.deliverHTML(ctx, chatID, editMsgID, strings.TrimSpace(b.String()), &InlineKeyboardMarkup{InlineKeyboard: rows})
 }
@@ -1608,19 +1636,33 @@ func (m *Manager) sendBotsCheck(ctx context.Context, chatID int64, editMsgID int
 		return
 	}
 	var b strings.Builder
-	b.WriteString(fmt.Sprintf("%s\n<b>%s:</b> %s\n\n", t.botsCheckTitle, t.menuChannelLabel, renderChannelLabel(t, ch, true)))
+	if lang == "en" {
+		b.WriteString(fmt.Sprintf("%s\n<b>%s:</b> %s\n\n", t.botsCheckTitle, t.menuChannelLabel, renderChannelLabel(t, ch, true)))
+	} else {
+		b.WriteString(fmt.Sprintf("%s\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5424818078833715060\">📣</tg-emoji> <b>%s :</b> %s\n‏ <b>« ════════════════════════ »</b>\n", t.botsCheckTitle, t.menuChannelLabel, renderChannelLabel(t, ch, true)))
+	}
 	for _, c := range checks {
 		name := fmt.Sprintf("#%d", c.ID)
 		if c.Username != "" {
 			name = "@" + c.Username
 		}
 		resLabel := t.botsCheckDenied
+		icon := "<tg-emoji emoji-id=\"5447644880824181073\">⚠️</tg-emoji>"
 		if !c.Ready {
 			resLabel = t.botsCheckOffline
+			icon = "<tg-emoji emoji-id=\"5411225014148014586\">🔴</tg-emoji>"
 		} else if c.Accessible {
 			resLabel = t.botsCheckOK
+			icon = "<tg-emoji emoji-id=\"5416081784641168838\">🟢</tg-emoji>"
 		}
-		b.WriteString(fmt.Sprintf("• <code>%s</code> — %s\n", html.EscapeString(name), resLabel))
+		if lang == "en" {
+			b.WriteString(fmt.Sprintf("• <code>%s</code> — %s\n", html.EscapeString(name), resLabel))
+		} else {
+			b.WriteString(fmt.Sprintf("‏ %s <code>%s</code> — <b>%s</b>\n", icon, html.EscapeString(name), resLabel))
+		}
+	}
+	if lang != "en" {
+		b.WriteString("‏ <b>« ════════════════════════ »</b>")
 	}
 	m.deliverHTML(ctx, chatID, editMsgID, strings.TrimSpace(b.String()), backMenuMarkup(t, "menu:bots"))
 }
@@ -1628,20 +1670,27 @@ func (m *Manager) sendBotsCheck(ctx context.Context, chatID int64, editMsgID int
 func (m *Manager) sendBotsConcMenu(ctx context.Context, chatID int64, editMsgID int, lang string) {
 	t := getTexts(lang)
 	cur := m.inspector.Concurrency()
-	text := fmt.Sprintf("%s\n\n<b>%s:</b> %d", t.botsConcTitle, t.botsConcLabel, cur)
+	var text string
+	if lang == "en" {
+		text = fmt.Sprintf("%s\n\n<b>%s:</b> %d", t.botsConcTitle, t.botsConcLabel, cur)
+	} else {
+		text = fmt.Sprintf("%s\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5456140674028019486\">⚡️</tg-emoji> <b>%s :</b> %d", t.botsConcTitle, t.botsConcLabel, cur)
+	}
 
 	btn := func(v int) InlineKeyboardButton {
 		label := strconv.Itoa(v)
+		icon := emojiBolt
 		if v == cur {
 			label = "• " + label + " •"
+			icon = emojiCheck
 		}
-		return InlineKeyboardButton{Text: label, CallbackData: fmt.Sprintf("bots:setconc:%d", v)}
+		return InlineKeyboardButton{Text: label, CallbackData: fmt.Sprintf("bots:setconc:%d", v), IconCustomEmojiID: icon}
 	}
 	kb := &InlineKeyboardMarkup{
 		InlineKeyboard: [][]InlineKeyboardButton{
 			{btn(1), btn(2), btn(3)},
 			{btn(4), btn(6), btn(8)},
-			{{Text: t.btnBack, CallbackData: "menu:bots"}},
+			{{Text: t.btnBack, CallbackData: "menu:bots", IconCustomEmojiID: emojiHome}},
 		},
 	}
 	m.deliverHTML(ctx, chatID, editMsgID, text, kb)
@@ -1659,15 +1708,16 @@ func (m *Manager) sendBotsDeleteMenu(ctx context.Context, chatID int64, editMsgI
 			name = "@" + bs.Username
 		}
 		rows = append(rows, []InlineKeyboardButton{{
-			Text:         fmt.Sprintf("%s %s", t.btnRemoveAdmin, name),
-			CallbackData: fmt.Sprintf("bots:askdel:%d", bs.ID),
+			Text:              fmt.Sprintf("%s %s", t.btnRemoveAdmin, name),
+			CallbackData:      fmt.Sprintf("bots:askdel:%d", bs.ID),
+			IconCustomEmojiID: emojiTrash,
 		}})
 	}
 	if len(rows) == 0 {
 		m.deliverHTML(ctx, chatID, editMsgID, t.botsDelEmpty, backMenuMarkup(t, "menu:bots"))
 		return
 	}
-	rows = append(rows, []InlineKeyboardButton{{Text: t.btnBack, CallbackData: "menu:bots"}})
+	rows = append(rows, []InlineKeyboardButton{{Text: t.btnBack, CallbackData: "menu:bots", IconCustomEmojiID: emojiHome}})
 	m.deliverHTML(ctx, chatID, editMsgID, t.botsDelTitle, &InlineKeyboardMarkup{InlineKeyboard: rows})
 }
 
@@ -1684,53 +1734,70 @@ func (m *Manager) sendCacheMenu(ctx context.Context, chatID int64, editMsgID int
 		ra = m.gateway.Readahead()
 	}
 
-	var b strings.Builder
-	b.WriteString(t.cacheTitle + "\n\n")
-	b.WriteString(fmt.Sprintf("<b>%s:</b>\n%s\n<code>%s / %s</code> (%d)\n\n",
-		t.cacheDiskLabel,
-		renderProgressBar(lang, st.DiskUsed, st.DiskMax),
-		formatBytes(st.DiskUsed), formatCapLabel(t, st.DiskMax), st.DiskBlocks,
-	))
-	b.WriteString(fmt.Sprintf("<b>%s:</b>\n%s\n<code>%s / %s</code> (%d)\n\n",
-		t.cacheRAMLabel,
-		renderProgressBar(lang, st.RAMUsed, st.RAMMax),
-		formatBytes(st.RAMUsed), formatCapLabel(t, st.RAMMax), st.RAMBlocks,
-	))
-
 	totalLookups := st.Hits + st.Misses
 	hitPct := 0
 	if totalLookups > 0 {
 		hitPct = int((st.Hits * 100) / totalLookups)
 	}
+
+	var b strings.Builder
 	if lang == "en" {
+		b.WriteString(t.cacheTitle + "\n\n")
+		b.WriteString(fmt.Sprintf("<b>%s:</b>\n%s\n<code>%s / %s</code> (%d)\n\n",
+			t.cacheDiskLabel,
+			renderProgressBar(lang, st.DiskUsed, st.DiskMax),
+			formatBytes(st.DiskUsed), formatCapLabel(t, st.DiskMax), st.DiskBlocks,
+		))
+		b.WriteString(fmt.Sprintf("<b>%s:</b>\n%s\n<code>%s / %s</code> (%d)\n\n",
+			t.cacheRAMLabel,
+			renderProgressBar(lang, st.RAMUsed, st.RAMMax),
+			formatBytes(st.RAMUsed), formatCapLabel(t, st.RAMMax), st.RAMBlocks,
+		))
 		b.WriteString(fmt.Sprintf("<b>%s:</b> %d%% (RAM: %d, Disk: %d, Miss: %d)\n",
 			t.cacheHitRateLabel, hitPct, st.RAMHits, st.DiskHits, st.Misses))
 		b.WriteString(fmt.Sprintf("<b>%s:</b> %d\n", t.cacheEvictionsLabel, st.Evictions))
 		b.WriteString(fmt.Sprintf("<b>%s:</b> %d blocks\n", t.cacheReadaheadLabel, ra))
+		if spaceErr == nil && total > 0 {
+			b.WriteString(fmt.Sprintf("<b>%s:</b> %s / %s\n",
+				t.cacheFreeSpaceLabel, formatBytes(avail), formatBytes(total)))
+		}
 	} else {
-		b.WriteString(fmt.Sprintf("<b>%s:</b> %d%% (رم: %d، دیسک: %d، خواندن از تلگرام: %d)\n",
+		b.WriteString(t.cacheTitle + " \n‏ <b>« ════════════════════════ »</b> \n")
+		b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5462956611033117422\">📀</tg-emoji> <b>%s :</b> \n%s\n<code>%s / %s</code> (%d)\n‏ <b>« ════════════════════════ »</b> \n",
+			t.cacheDiskLabel,
+			renderProgressBar(lang, st.DiskUsed, st.DiskMax),
+			formatBytes(st.DiskUsed), formatCapLabel(t, st.DiskMax), st.DiskBlocks,
+		))
+		b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5803401351278892713\">💻</tg-emoji> <b>%s : </b>\n%s\n<code>%s / %s</code> (%d)\n‏ <b>« ════════════════════════ »</b> \n",
+			t.cacheRAMLabel,
+			renderProgressBar(lang, st.RAMUsed, st.RAMMax),
+			formatBytes(st.RAMUsed), formatCapLabel(t, st.RAMMax), st.RAMBlocks,
+		))
+		b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5323442290708985472\">©</tg-emoji> <b>%s :</b> %d%%\n<b> (رم :</b> %d، <b>دیسک :</b> %d، <b>خواندن از تلگرام :</b> %d)\n‏ <b>« ════════════════════════ »</b> \n",
 			t.cacheHitRateLabel, hitPct, st.RAMHits, st.DiskHits, st.Misses))
-		b.WriteString(fmt.Sprintf("<b>%s:</b> %d\n", t.cacheEvictionsLabel, st.Evictions))
-		b.WriteString(fmt.Sprintf("<b>%s:</b> %d بلوک\n", t.cacheReadaheadLabel, ra))
-	}
-	if spaceErr == nil && total > 0 {
-		b.WriteString(fmt.Sprintf("<b>%s:</b> %s / %s\n",
-			t.cacheFreeSpaceLabel, formatBytes(avail), formatBytes(total)))
+		b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5445267414562389170\">🗑</tg-emoji> <b>%s :</b> %d\n‏ <b>« ════════════════════════ »</b> \n",
+			t.cacheEvictionsLabel, st.Evictions))
+		b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5467538555158943525\">💭</tg-emoji> <b>%s :</b> %d بلوک\n‏ <b>« ════════════════════════ »</b> \n",
+			t.cacheReadaheadLabel, ra))
+		if spaceErr == nil && total > 0 {
+			b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5332455502917949981\">🏦</tg-emoji> <b>%s :</b> %s / %s\n‏ <b>« ════════════════════════ »</b>",
+				t.cacheFreeSpaceLabel, formatBytes(avail), formatBytes(total)))
+		}
 	}
 
 	kb := &InlineKeyboardMarkup{
 		InlineKeyboard: [][]InlineKeyboardButton{
 			{
-				{Text: t.btnDiskCache, CallbackData: "cache:diskmenu"},
-				{Text: t.btnRAMCache, CallbackData: "cache:rammenu"},
+				{Text: t.btnDiskCache, CallbackData: "cache:diskmenu", IconCustomEmojiID: emojiChart},
+				{Text: t.btnRAMCache, CallbackData: "cache:rammenu", IconCustomEmojiID: emojiBolt},
 			},
 			{
-				{Text: fmt.Sprintf("%s (%d)", t.btnReadahead, ra), CallbackData: "cache:ramenu"},
-				{Text: t.btnClearCache, CallbackData: "cache:askclear"},
+				{Text: fmt.Sprintf("%s (%d)", t.btnReadahead, ra), CallbackData: "cache:ramenu", IconCustomEmojiID: emojiThought},
+				{Text: t.btnClearCache, CallbackData: "cache:askclear", IconCustomEmojiID: emojiTrash},
 			},
 			{
-				{Text: t.btnRefresh, CallbackData: "menu:cache"},
-				{Text: t.btnBack, CallbackData: "menu:home"},
+				{Text: t.btnRefresh, CallbackData: "menu:cache", IconCustomEmojiID: emojiRefresh},
+				{Text: t.btnBack, CallbackData: "menu:home", IconCustomEmojiID: emojiHome},
 			},
 		},
 	}
@@ -1743,19 +1810,29 @@ func (m *Manager) sendCacheDiskMenu(ctx context.Context, chatID int64, editMsgID
 	if m.cache != nil {
 		cur = m.cache.MaxBytes()
 	}
-	text := fmt.Sprintf("%s\n\n<b>%s:</b> %s", t.cacheDiskTitle, t.cacheDiskLabel, formatCapLabel(t, cur))
+	var text string
+	if lang == "en" {
+		text = fmt.Sprintf("%s\n\n<b>%s:</b> %s", t.cacheDiskTitle, t.cacheDiskLabel, formatCapLabel(t, cur))
+	} else {
+		text = fmt.Sprintf("%s\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5231200819986047254\">📊</tg-emoji> <b>%s :</b> %s", t.cacheDiskTitle, t.cacheDiskLabel, formatCapLabel(t, cur))
+	}
 	btn := func(label string, mb int64) InlineKeyboardButton {
+		icon := emojiChart
+		if mb == 0 {
+			icon = emojiProhibit
+		}
 		if mb<<20 == cur {
 			label = "• " + label + " •"
+			icon = emojiCheck
 		}
-		return InlineKeyboardButton{Text: label, CallbackData: fmt.Sprintf("cache:setdisk:%d", mb)}
+		return InlineKeyboardButton{Text: label, CallbackData: fmt.Sprintf("cache:setdisk:%d", mb), IconCustomEmojiID: icon}
 	}
 	kb := &InlineKeyboardMarkup{
 		InlineKeyboard: [][]InlineKeyboardButton{
 			{btn("512 MB", 512), btn("2 GB", 2048), btn("5 GB", 5120)},
 			{btn("10 GB", 10240), btn("20 GB", 20480), btn("50 GB", 51200)},
-			{btn(t.btnDisable, 0), {Text: t.btnCustomValue, CallbackData: "cache:diskcustom"}},
-			{{Text: t.btnBack, CallbackData: "menu:cache"}},
+			{btn(t.btnDisable, 0), {Text: t.btnCustomValue, CallbackData: "cache:diskcustom", IconCustomEmojiID: emojiPencil}},
+			{{Text: t.btnBack, CallbackData: "menu:cache", IconCustomEmojiID: emojiHome}},
 		},
 	}
 	m.deliverHTML(ctx, chatID, editMsgID, text, kb)
@@ -1767,18 +1844,28 @@ func (m *Manager) sendCacheRAMMenu(ctx context.Context, chatID int64, editMsgID 
 	if m.cache != nil {
 		cur = m.cache.Stats().RAMMax
 	}
-	text := fmt.Sprintf("%s\n\n<b>%s:</b> %s", t.cacheRAMTitle, t.cacheRAMLabel, formatCapLabel(t, cur))
+	var text string
+	if lang == "en" {
+		text = fmt.Sprintf("%s\n\n<b>%s:</b> %s", t.cacheRAMTitle, t.cacheRAMLabel, formatCapLabel(t, cur))
+	} else {
+		text = fmt.Sprintf("%s\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5231200819986047254\">📊</tg-emoji> <b>%s :</b> %s", t.cacheRAMTitle, t.cacheRAMLabel, formatCapLabel(t, cur))
+	}
 	btn := func(label string, mb int64) InlineKeyboardButton {
+		icon := emojiBolt
+		if mb == 0 {
+			icon = emojiProhibit
+		}
 		if mb<<20 == cur {
 			label = "• " + label + " •"
+			icon = emojiCheck
 		}
-		return InlineKeyboardButton{Text: label, CallbackData: fmt.Sprintf("cache:setram:%d", mb)}
+		return InlineKeyboardButton{Text: label, CallbackData: fmt.Sprintf("cache:setram:%d", mb), IconCustomEmojiID: icon}
 	}
 	kb := &InlineKeyboardMarkup{
 		InlineKeyboard: [][]InlineKeyboardButton{
 			{btn(t.btnDisable, 0), btn("64 MB", 64), btn("128 MB", 128)},
 			{btn("256 MB", 256), btn("512 MB", 512), btn("1 GB", 1024)},
-			{{Text: t.btnCustomValue, CallbackData: "cache:ramcustom"}, {Text: t.btnBack, CallbackData: "menu:cache"}},
+			{{Text: t.btnCustomValue, CallbackData: "cache:ramcustom", IconCustomEmojiID: emojiPencil}, {Text: t.btnBack, CallbackData: "menu:cache", IconCustomEmojiID: emojiHome}},
 		},
 	}
 	m.deliverHTML(ctx, chatID, editMsgID, text, kb)
@@ -1790,19 +1877,29 @@ func (m *Manager) sendCacheReadaheadMenu(ctx context.Context, chatID int64, edit
 	if m.gateway != nil {
 		cur = m.gateway.Readahead()
 	}
-	text := fmt.Sprintf("%s\n\n<b>%s:</b> %d", t.cacheReadaheadTitle, t.cacheReadaheadLabel, cur)
+	var text string
+	if lang == "en" {
+		text = fmt.Sprintf("%s\n\n<b>%s:</b> %d", t.cacheReadaheadTitle, t.cacheReadaheadLabel, cur)
+	} else {
+		text = fmt.Sprintf("%s\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5467538555158943525\">💭</tg-emoji> <b>%s :</b> %d", t.cacheReadaheadTitle, t.cacheReadaheadLabel, cur)
+	}
 	btn := func(n int) InlineKeyboardButton {
 		label := strconv.Itoa(n)
+		icon := emojiThought
+		if n == 0 {
+			icon = emojiProhibit
+		}
 		if n == cur {
 			label = "• " + label + " •"
+			icon = emojiCheck
 		}
-		return InlineKeyboardButton{Text: label, CallbackData: fmt.Sprintf("cache:setra:%d", n)}
+		return InlineKeyboardButton{Text: label, CallbackData: fmt.Sprintf("cache:setra:%d", n), IconCustomEmojiID: icon}
 	}
 	kb := &InlineKeyboardMarkup{
 		InlineKeyboard: [][]InlineKeyboardButton{
 			{btn(0), btn(2), btn(4)},
 			{btn(8), btn(12)},
-			{{Text: t.btnBack, CallbackData: "menu:cache"}},
+			{{Text: t.btnBack, CallbackData: "menu:cache", IconCustomEmojiID: emojiHome}},
 		},
 	}
 	m.deliverHTML(ctx, chatID, editMsgID, text, kb)
@@ -1833,33 +1930,53 @@ func (m *Manager) sendSettings(ctx context.Context, chatID int64, editMsgID int,
 		limit, _ = m.store.MaxActiveStreams(ctx, 0)
 	}
 
-	text := fmt.Sprintf(
-		"%s\n\n<b>%s:</b> %s\n<b>%s:</b> <code>%s</code> (%s)\n<b>%s:</b> %s\n<b>%s:</b> %s\n<b>%s:</b> %s\n<b>%s:</b> %d",
-		t.settingsTitle,
-		t.menuChannelLabel, renderChannelLabel(t, ch, hasCh),
-		t.menuDomainLabel, html.EscapeString(baseURL), tag,
-		t.settingsEdgeLabel, html.EscapeString(formatDurationLabel(lang, edgeSec)),
-		t.settingsLimitLabel, html.EscapeString(formatLimitLabel(t, limit)),
-		t.settingsLangLabel, langName,
-		t.settingsAdminsLabel, adminCount,
-	)
+	var text string
+	if lang == "en" {
+		text = fmt.Sprintf(
+			"%s\n\n<b>%s:</b> %s\n<b>%s:</b> <code>%s</code> (%s)\n<b>%s:</b> %s\n<b>%s:</b> %s\n<b>%s:</b> %s\n<b>%s:</b> %d",
+			t.settingsTitle,
+			t.menuChannelLabel, renderChannelLabel(t, ch, hasCh),
+			t.menuDomainLabel, html.EscapeString(baseURL), tag,
+			t.settingsEdgeLabel, html.EscapeString(formatDurationLabel(lang, edgeSec)),
+			t.settingsLimitLabel, html.EscapeString(formatLimitLabel(t, limit)),
+			t.settingsLangLabel, langName,
+			t.settingsAdminsLabel, adminCount,
+		)
+	} else {
+		text = fmt.Sprintf(
+			"%s\n‏ <b>« ════════════════════════ »</b> \n"+
+				"<tg-emoji emoji-id=\"5424818078833715060\">📣</tg-emoji> <b>%s :</b> %s\n‏ <b>« ════════════════════════ »</b> \n"+
+				"<tg-emoji emoji-id=\"5282843764451195532\">🖥</tg-emoji> <b>%s :</b> <code>%s</code> (%s)\n‏ <b>« ════════════════════════ »</b> \n"+
+				"<tg-emoji emoji-id=\"5251203410396458957\">🛡</tg-emoji> <b>%s :</b> %s\n‏ <b>« ════════════════════════ »</b> \n"+
+				"<tg-emoji emoji-id=\"5210956306952758910\">👀</tg-emoji> <b>%s :</b> %s\n‏ <b>« ════════════════════════ »</b> \n"+
+				"<tg-emoji emoji-id=\"5222444124698853913\">🔖</tg-emoji> <b>%s :</b> %s\n‏ <b>« ════════════════════════ »</b> \n"+
+				"<tg-emoji emoji-id=\"5341715473882955310\">⚙️</tg-emoji> <b>%s :</b> %d\n‏ <b>« ════════════════════════ »</b>",
+			t.settingsTitle,
+			t.menuChannelLabel, renderChannelLabel(t, ch, hasCh),
+			t.menuDomainLabel, html.EscapeString(baseURL), tag,
+			t.settingsEdgeLabel, html.EscapeString(formatDurationLabel(lang, edgeSec)),
+			t.settingsLimitLabel, html.EscapeString(formatLimitLabel(t, limit)),
+			t.settingsLangLabel, langName,
+			t.settingsAdminsLabel, adminCount,
+		)
+	}
 	kb := &InlineKeyboardMarkup{
 		InlineKeyboard: [][]InlineKeyboardButton{
 			{
-				{Text: t.btnSetChannel, CallbackData: "menu:channel"},
-				{Text: t.btnDomain, CallbackData: "menu:domain"},
+				{Text: t.btnSetChannel, CallbackData: "menu:channel", IconCustomEmojiID: emojiMegaphone},
+				{Text: t.btnDomain, CallbackData: "menu:domain", IconCustomEmojiID: emojiMonitor},
 			},
 			{
-				{Text: t.btnRelays, CallbackData: "menu:relays"},
-				{Text: t.btnEdgeCache, CallbackData: "menu:edge"},
+				{Text: t.btnRelays, CallbackData: "menu:relays", IconCustomEmojiID: emojiRocket},
+				{Text: t.btnEdgeCache, CallbackData: "menu:edge", IconCustomEmojiID: emojiShield},
 			},
 			{
-				{Text: t.btnStreamLimit, CallbackData: "menu:limit"},
-				{Text: t.btnAdmins, CallbackData: "menu:admins"},
+				{Text: t.btnStreamLimit, CallbackData: "menu:limit", IconCustomEmojiID: emojiEyes},
+				{Text: t.btnAdmins, CallbackData: "menu:admins", IconCustomEmojiID: emojiGem},
 			},
 			{
-				{Text: t.btnLanguage, CallbackData: "menu:lang"},
-				{Text: t.btnBack, CallbackData: "menu:home"},
+				{Text: t.btnLanguage, CallbackData: "menu:lang", IconCustomEmojiID: emojiCurrency},
+				{Text: t.btnBack, CallbackData: "menu:home", IconCustomEmojiID: emojiHome},
 			},
 		},
 	}
@@ -1874,22 +1991,30 @@ func (m *Manager) sendEdgeMenu(ctx context.Context, chatID int64, editMsgID int,
 	} else {
 		cur, _ = m.store.EdgeCacheSeconds(ctx, 0)
 	}
-	text := fmt.Sprintf("%s\n\n<b>%s:</b> %s\n\n%s", t.edgeTitle, t.settingsEdgeLabel, formatDurationLabel(lang, cur), t.edgeHint)
+	var text string
+	if lang == "en" {
+		text = fmt.Sprintf("%s\n\n<b>%s:</b> %s\n\n%s", t.edgeTitle, t.settingsEdgeLabel, formatDurationLabel(lang, cur), t.edgeHint)
+	} else {
+		text = fmt.Sprintf("%s \n‏ <b>« ════════════════════════ »</b> \n\n<tg-emoji emoji-id=\"5334544901428229844\">ℹ️</tg-emoji> <b>وضعیت %s :</b> %s\n\n‏ <b>« ════════════════════════ »</b> \n%s", t.edgeTitle, t.settingsEdgeLabel, formatDurationLabel(lang, cur), t.edgeHint)
+	}
 	btn := func(sec int) InlineKeyboardButton {
 		label := formatDurationLabel(lang, sec)
+		icon := emojiShield
 		if sec == 0 {
 			label = t.btnDisable
+			icon = emojiProhibit
 		}
 		if sec == cur {
 			label = "• " + label + " •"
+			icon = emojiCheck
 		}
-		return InlineKeyboardButton{Text: label, CallbackData: fmt.Sprintf("edge:set:%d", sec)}
+		return InlineKeyboardButton{Text: label, CallbackData: fmt.Sprintf("edge:set:%d", sec), IconCustomEmojiID: icon}
 	}
 	kb := &InlineKeyboardMarkup{
 		InlineKeyboard: [][]InlineKeyboardButton{
 			{btn(0), btn(300), btn(3600)},
 			{btn(21600), btn(86400)},
-			{{Text: t.btnBack, CallbackData: "menu:settings"}},
+			{{Text: t.btnBack, CallbackData: "menu:settings", IconCustomEmojiID: emojiHome}},
 		},
 	}
 	m.deliverHTML(ctx, chatID, editMsgID, text, kb)
@@ -1903,22 +2028,30 @@ func (m *Manager) sendLimitMenu(ctx context.Context, chatID int64, editMsgID int
 	} else {
 		cur, _ = m.store.MaxActiveStreams(ctx, 0)
 	}
-	text := fmt.Sprintf("%s\n\n<b>%s:</b> %s\n\n%s", t.limitTitle, t.settingsLimitLabel, formatLimitLabel(t, cur), t.limitHint)
+	var text string
+	if lang == "en" {
+		text = fmt.Sprintf("%s\n\n<b>%s:</b> %s\n\n%s", t.limitTitle, t.settingsLimitLabel, formatLimitLabel(t, cur), t.limitHint)
+	} else {
+		text = fmt.Sprintf("%s\n‏ <b>« ════════════════════════ »</b> \n\n<tg-emoji emoji-id=\"5264919878082509254\">▶️</tg-emoji> <b>%s :</b> %s\n‏\n‏ <b>« ════════════════════════ »</b> \n%s", t.limitTitle, t.settingsLimitLabel, formatLimitLabel(t, cur), t.limitHint)
+	}
 	btn := func(val int) InlineKeyboardButton {
 		label := strconv.Itoa(val)
+		icon := emojiEyes
 		if val == 0 {
 			label = t.btnUnlimited
+			icon = emojiComet
 		}
 		if val == cur {
 			label = "• " + label + " •"
+			icon = emojiCheck
 		}
-		return InlineKeyboardButton{Text: label, CallbackData: fmt.Sprintf("limit:set:%d", val)}
+		return InlineKeyboardButton{Text: label, CallbackData: fmt.Sprintf("limit:set:%d", val), IconCustomEmojiID: icon}
 	}
 	kb := &InlineKeyboardMarkup{
 		InlineKeyboard: [][]InlineKeyboardButton{
 			{btn(0), btn(50), btn(150)},
 			{btn(300), btn(500), btn(1000)},
-			{{Text: t.btnCustomValue, CallbackData: "limit:custom"}, {Text: t.btnBack, CallbackData: "menu:settings"}},
+			{{Text: t.btnCustomValue, CallbackData: "limit:custom", IconCustomEmojiID: emojiPencil}, {Text: t.btnBack, CallbackData: "menu:settings", IconCustomEmojiID: emojiHome}},
 		},
 	}
 	m.deliverHTML(ctx, chatID, editMsgID, text, kb)
@@ -1927,20 +2060,33 @@ func (m *Manager) sendLimitMenu(ctx context.Context, chatID int64, editMsgID int
 func (m *Manager) sendDomainMenu(ctx context.Context, chatID int64, editMsgID int, lang string) {
 	t := getTexts(lang)
 	activeURL := m.currentBaseURL(ctx)
-	text := fmt.Sprintf(
-		"%s\n\n<b>%s:</b>\n<code>%s</code>\n\n<b>%s:</b>\n<code>%s</code>\n\n%s",
-		t.domainTitle,
-		t.domainActiveLabel, html.EscapeString(activeURL),
-		t.domainDefLabel, html.EscapeString(m.baseURL),
-		t.domainHint,
-	)
+	var text string
+	if lang == "en" {
+		text = fmt.Sprintf(
+			"%s\n\n<b>%s:</b>\n<code>%s</code>\n\n<b>%s:</b>\n<code>%s</code>\n\n%s",
+			t.domainTitle,
+			t.domainActiveLabel, html.EscapeString(activeURL),
+			t.domainDefLabel, html.EscapeString(m.baseURL),
+			t.domainHint,
+		)
+	} else {
+		text = fmt.Sprintf(
+			"%s\n‏ <b>« ════════════════════════ »</b> \n"+
+				"<tg-emoji emoji-id=\"5271604874419647061\">🔗</tg-emoji> <b>%s :</b>\n<code>%s</code>\n‏ <b>« ════════════════════════ »</b> \n"+
+				"<tg-emoji emoji-id=\"5416041192905265756\">🏠</tg-emoji> <b>%s :</b>\n<code>%s</code>\n‏ <b>« ════════════════════════ »</b> \n%s",
+			t.domainTitle,
+			t.domainActiveLabel, html.EscapeString(activeURL),
+			t.domainDefLabel, html.EscapeString(m.baseURL),
+			t.domainHint,
+		)
+	}
 	var rows [][]InlineKeyboardButton
-	row1 := []InlineKeyboardButton{{Text: t.btnSetDomain, CallbackData: "domain:set"}}
+	row1 := []InlineKeyboardButton{{Text: t.btnSetDomain, CallbackData: "domain:set", IconCustomEmojiID: emojiPencil}}
 	if activeURL != m.baseURL {
-		row1 = append(row1, InlineKeyboardButton{Text: t.btnResetDomain, CallbackData: "domain:reset"})
+		row1 = append(row1, InlineKeyboardButton{Text: t.btnResetDomain, CallbackData: "domain:reset", IconCustomEmojiID: emojiRefresh})
 	}
 	rows = append(rows, row1)
-	rows = append(rows, []InlineKeyboardButton{{Text: t.btnBack, CallbackData: "menu:settings"}})
+	rows = append(rows, []InlineKeyboardButton{{Text: t.btnBack, CallbackData: "menu:settings", IconCustomEmojiID: emojiHome}})
 	m.deliverHTML(ctx, chatID, editMsgID, text, &InlineKeyboardMarkup{InlineKeyboard: rows})
 }
 
@@ -2053,8 +2199,8 @@ func (m *Manager) processAddRelayInput(ctx context.Context, chatID, userID int64
 	kb := &InlineKeyboardMarkup{
 		InlineKeyboard: [][]InlineKeyboardButton{
 			{
-				{Text: t.btnCheckRelays, CallbackData: "relays:check"},
-				{Text: t.btnBack, CallbackData: "menu:relays"},
+				{Text: t.btnCheckRelays, CallbackData: "relays:check", IconCustomEmojiID: emojiSearch},
+				{Text: t.btnBack, CallbackData: "menu:relays", IconCustomEmojiID: emojiHome},
 			},
 		},
 	}
@@ -2077,49 +2223,64 @@ func (m *Manager) sendRelaysMenu(ctx context.Context, chatID int64, editMsgID in
 	curBase := m.currentBaseURL(ctx)
 
 	var b strings.Builder
-	b.WriteString(t.relaysTitle + "\n\n")
-	b.WriteString(fmt.Sprintf("<b>%s:</b> %s\n", t.relaysModeLabel, html.EscapeString(modeStr)))
-	b.WriteString(fmt.Sprintf("<b>%s:</b> <code>%s</code>\n\n", t.domainActiveLabel, html.EscapeString(curBase)))
+	if lang == "en" {
+		b.WriteString(t.relaysTitle + "\n\n")
+		b.WriteString(fmt.Sprintf("<b>%s:</b> %s\n", t.relaysModeLabel, html.EscapeString(modeStr)))
+		b.WriteString(fmt.Sprintf("<b>%s:</b> <code>%s</code>\n\n", t.domainActiveLabel, html.EscapeString(curBase)))
+	} else {
+		b.WriteString(t.relaysTitle + "\n‏ <b>« ════════════════════════ »</b> \n")
+		b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5197371802136892976\">⛏</tg-emoji> <b>%s :</b> %s\n\n", t.relaysModeLabel, html.EscapeString(modeStr)))
+		b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5224450179368767019\">🌎</tg-emoji> <b>%s :</b> <code>%s</code>\n‏ <b>« ════════════════════════ »</b> \n", t.domainActiveLabel, html.EscapeString(curBase)))
+	}
 
 	rows := [][]InlineKeyboardButton{
 		{
-			{Text: t.btnAddRelay, CallbackData: "relays:add"},
-			{Text: t.btnCheckRelays, CallbackData: "relays:check"},
+			{Text: t.btnAddRelay, CallbackData: "relays:add", IconCustomEmojiID: emojiPlus},
+			{Text: t.btnCheckRelays, CallbackData: "relays:check", IconCustomEmojiID: emojiSearch},
 		},
 	}
 
 	if len(relays) == 0 {
 		b.WriteString(t.relaysEmpty)
 	} else {
-		rows = append(rows, []InlineKeyboardButton{{Text: t.btnRelayMode, CallbackData: "relays:togglemode"}})
+		rows = append(rows, []InlineKeyboardButton{{Text: t.btnRelayMode, CallbackData: "relays:togglemode", IconCustomEmojiID: emojiRefresh}})
 		for _, r := range relays {
 			stateTag := t.relaysDisabledTag
+			stateIcon := "<tg-emoji emoji-id=\"5411225014148014586\">🔴</tg-emoji>"
 			if r.Enabled {
 				stateTag = t.relaysEnabledTag
+				stateIcon = "<tg-emoji emoji-id=\"5416081784641168838\">🟢</tg-emoji>"
 			}
 			activeMark := ""
 			if r.BaseURL == curBase && mode == store.RelayModeSingle {
 				activeMark = " ★"
 			}
-			b.WriteString(fmt.Sprintf("• <b>%s</b> (%s)%s\n  <code>%s</code>\n",
-				html.EscapeString(r.Name), stateTag, activeMark, html.EscapeString(r.BaseURL)))
+			if lang == "en" {
+				b.WriteString(fmt.Sprintf("• <b>%s</b> (%s)%s\n  <code>%s</code>\n",
+					html.EscapeString(r.Name), stateTag, activeMark, html.EscapeString(r.BaseURL)))
+			} else {
+				b.WriteString(fmt.Sprintf("%s <b>%s</b> (%s)%s\n  <code>%s</code>\n",
+					stateIcon, html.EscapeString(r.Name), stateTag, activeMark, html.EscapeString(r.BaseURL)))
+			}
 
 			shortName := truncateLabel(r.Name, 14)
 			toggleLabel := t.relaysDisabledTag
+			toggleIcon := emojiNoEntry
 			if !r.Enabled {
 				toggleLabel = t.relaysEnabledTag
+				toggleIcon = emojiGreenDot
 			}
 			rows = append(rows, []InlineKeyboardButton{
-				{Text: t.btnRelayUse + " (" + shortName + ")", CallbackData: fmt.Sprintf("relays:use:%d", r.ID)},
-				{Text: toggleLabel, CallbackData: fmt.Sprintf("relays:toggle:%d", r.ID)},
-				{Text: t.btnRemoveAdmin, CallbackData: fmt.Sprintf("relays:del:%d", r.ID)},
+				{Text: t.btnRelayUse + " (" + shortName + ")", CallbackData: fmt.Sprintf("relays:use:%d", r.ID), IconCustomEmojiID: emojiPlay},
+				{Text: toggleLabel, CallbackData: fmt.Sprintf("relays:toggle:%d", r.ID), IconCustomEmojiID: toggleIcon},
+				{Text: t.btnRemoveAdmin, CallbackData: fmt.Sprintf("relays:del:%d", r.ID), IconCustomEmojiID: emojiTrash},
 			})
 		}
 	}
 
 	rows = append(rows, []InlineKeyboardButton{
-		{Text: t.btnRefresh, CallbackData: "menu:relays"},
-		{Text: t.btnBack, CallbackData: "menu:settings"},
+		{Text: t.btnRefresh, CallbackData: "menu:relays", IconCustomEmojiID: emojiRefresh},
+		{Text: t.btnBack, CallbackData: "menu:settings", IconCustomEmojiID: emojiHome},
 	})
 	m.deliverHTML(ctx, chatID, editMsgID, strings.TrimSpace(b.String()), &InlineKeyboardMarkup{InlineKeyboard: rows})
 }
@@ -2156,13 +2317,23 @@ func (m *Manager) sendRelaysCheck(ctx context.Context, chatID int64, editMsgID i
 	wg.Wait()
 
 	var b strings.Builder
-	b.WriteString(t.relaysCheckTitle + "\n\n")
+	if lang == "en" {
+		b.WriteString(t.relaysCheckTitle + "\n\n")
+	} else {
+		b.WriteString(t.relaysCheckTitle + "\n‏ <b>« ════════════════════════ »</b>\n")
+	}
 	for _, r := range results {
 		status := fmt.Sprintf(t.relaysOffline, html.EscapeString(r.detail))
+		icon := "<tg-emoji emoji-id=\"5411225014148014586\">🔴</tg-emoji>"
 		if r.ok {
 			status = fmt.Sprintf(t.relaysOnline, r.lat.Milliseconds())
+			icon = "<tg-emoji emoji-id=\"5416081784641168838\">🟢</tg-emoji>"
 		}
-		b.WriteString(fmt.Sprintf("• <b>%s</b>\n  %s\n", html.EscapeString(r.label), status))
+		if lang == "en" {
+			b.WriteString(fmt.Sprintf("• <b>%s</b>\n  %s\n", html.EscapeString(r.label), status))
+		} else {
+			b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5447410659077661506\">🌐</tg-emoji> <b>%s</b>\n%s <b>وضعیت :</b> %s\n‏ <b>« ════════════════════════ »</b>\n", html.EscapeString(r.label), icon, status))
+		}
 	}
 	m.deliverHTML(ctx, chatID, editMsgID, strings.TrimSpace(b.String()), backMenuMarkup(t, "menu:relays"))
 }
@@ -2177,25 +2348,38 @@ func (m *Manager) sendAdminsMenu(ctx context.Context, chatID int64, editMsgID in
 
 	var b strings.Builder
 	b.WriteString(t.adminsTitle)
-	b.WriteString("\n\n")
-	for _, id := range primaries {
-		b.WriteString(fmt.Sprintf("• <code>%d</code> — %s\n", id, t.adminsPrimaryTag))
+	if lang == "en" {
+		b.WriteString("\n\n")
+		for _, id := range primaries {
+			b.WriteString(fmt.Sprintf("• <code>%d</code> — %s\n", id, t.adminsPrimaryTag))
+		}
+	} else {
+		b.WriteString("\n‏ <b>« ════════════════════════ »</b> \n")
+		for _, id := range primaries {
+			b.WriteString(fmt.Sprintf("‏<tg-emoji emoji-id=\"5427168083074628963\">💎</tg-emoji> <code>%d</code> — %s\n", id, t.adminsPrimaryTag))
+		}
+		b.WriteString("‏ <b>« ════════════════════════ »</b> \n")
 	}
 	var rows [][]InlineKeyboardButton
 	if len(extras) == 0 {
-		b.WriteString("\n" + t.adminsExtraEmpty)
+		b.WriteString(t.adminsExtraEmpty)
 	} else {
 		for _, id := range extras {
-			b.WriteString(fmt.Sprintf("• <code>%d</code>\n", id))
+			if lang == "en" {
+				b.WriteString(fmt.Sprintf("• <code>%d</code>\n", id))
+			} else {
+				b.WriteString(fmt.Sprintf("‏<tg-emoji emoji-id=\"5427168083074628963\">💎</tg-emoji> <code>%d</code>\n", id))
+			}
 			rows = append(rows, []InlineKeyboardButton{{
-				Text:         fmt.Sprintf("%s %d", t.btnRemoveAdmin, id),
-				CallbackData: fmt.Sprintf("admins:del:%d", id),
+				Text:              fmt.Sprintf("%s %d", t.btnRemoveAdmin, id),
+				CallbackData:      fmt.Sprintf("admins:del:%d", id),
+				IconCustomEmojiID: emojiTrash,
 			}})
 		}
 	}
 	rows = append(rows, []InlineKeyboardButton{
-		{Text: t.btnAddAdmin, CallbackData: "admins:add"},
-		{Text: t.btnBack, CallbackData: "menu:settings"},
+		{Text: t.btnAddAdmin, CallbackData: "admins:add", IconCustomEmojiID: emojiPlus},
+		{Text: t.btnBack, CallbackData: "menu:settings", IconCustomEmojiID: emojiHome},
 	})
 	m.deliverHTML(ctx, chatID, editMsgID, strings.TrimSpace(b.String()), &InlineKeyboardMarkup{InlineKeyboard: rows})
 }
@@ -2206,35 +2390,52 @@ func (m *Manager) sendStatus(ctx context.Context, chatID int64, editMsgID int, l
 	uptime := formatUptime(lang, now.Sub(m.startedAt))
 
 	var b strings.Builder
-	b.WriteString(t.statusTitle + "\n\n")
-	b.WriteString(fmt.Sprintf("<b>%s:</b> %s\n", t.statusUptimeLabel, html.EscapeString(uptime)))
+	if lang == "en" {
+		b.WriteString(t.statusTitle + "\n\n")
+		b.WriteString(fmt.Sprintf("<b>%s:</b> %s\n", t.statusUptimeLabel, html.EscapeString(uptime)))
+	} else {
+		b.WriteString(t.statusTitle + "\n‏ <b>« ════════════════════════ »</b> \n")
+		b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5416081784641168838\">🟢</tg-emoji> <b>%s :</b> %s\n‏ <b>« ════════════════════════ »</b> \n\n", t.statusUptimeLabel, html.EscapeString(uptime)))
+	}
 
 	if m.gateway != nil {
 		gm := m.gateway.Metrics()
 		limit := m.gateway.MaxActiveStreams()
 		limitStr := formatLimitLabel(t, limit)
-		b.WriteString("\n" + t.statusStreamHdr + "\n")
 		if lang == "en" {
+			b.WriteString("\n" + t.statusStreamHdr + "\n")
 			b.WriteString(fmt.Sprintf("• Viewers: %d active (peak %d, cap %s)\n• Speed: %s | Served: %s\n• Rejected (503): %d | Upstream errors: %d\n",
 				gm.ActiveStreams, gm.PeakStreams, limitStr, formatMbps(gm.BytesPerSec), formatBytes(gm.BytesServed), gm.RejectedLimit, gm.UpstreamErrors))
 		} else {
-			b.WriteString(fmt.Sprintf("• بیننده‌ها: %d فعال (اوج %d، سقف %s)\n• سرعت خروجی: %s | ارسال‌شده: %s\n• ردشده (503): %d | خطای تلگرام: %d\n",
+			b.WriteString(t.statusStreamHdr + "\n‏ <b>« ════════════════════════ »</b> \n")
+			b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5210956306952758910\">👀</tg-emoji> <b>بیننده‌ها : </b>%d فعال (<b>اوج</b> %d، سقف %s)\n"+
+				"<tg-emoji emoji-id=\"5224607267797606837\">☄️</tg-emoji> <b>سرعت خروجی :</b> %s\n "+
+				"<tg-emoji emoji-id=\"5206607081334906820\">✔️</tg-emoji> <b>ارسال‌شده :</b> %s\n"+
+				"<tg-emoji emoji-id=\"5210952531676504517\">❌</tg-emoji> <b>ردشده</b> (<code>503</code>) <b>: </b>%d \n"+
+				"<tg-emoji emoji-id=\"5420323339723881652\">⚠️</tg-emoji> <b>خطای تلگرام : </b>%d\n‏ <b>« ════════════════════════ »</b> \n\n",
 				gm.ActiveStreams, gm.PeakStreams, limitStr, formatMbps(gm.BytesPerSec), formatBytes(gm.BytesServed), gm.RejectedLimit, gm.UpstreamErrors))
 		}
 	}
 
 	var ms runtime.MemStats
 	runtime.ReadMemStats(&ms)
-	b.WriteString("\n" + t.statusProcRAMHdr + "\n")
-	b.WriteString(fmt.Sprintf("• Go Heap: %s (Sys: %s)\n", formatBytes(int64(ms.HeapAlloc)), formatBytes(int64(ms.Sys))))
-	if m.cache != nil {
-		if avail, total, err := m.cache.DiskSpace(); err == nil && total > 0 {
-			if lang == "en" {
+	if lang == "en" {
+		b.WriteString("\n" + t.statusProcRAMHdr + "\n")
+		b.WriteString(fmt.Sprintf("• Go Heap: %s (Sys: %s)\n", formatBytes(int64(ms.HeapAlloc)), formatBytes(int64(ms.Sys))))
+		if m.cache != nil {
+			if avail, total, err := m.cache.DiskSpace(); err == nil && total > 0 {
 				b.WriteString(fmt.Sprintf("• Disk Free: %s / %s\n", formatBytes(avail), formatBytes(total)))
-			} else {
-				b.WriteString(fmt.Sprintf("• فضای آزاد دیسک: %s از %s\n", formatBytes(avail), formatBytes(total)))
 			}
 		}
+	} else {
+		b.WriteString(t.statusProcRAMHdr + "\n‏ <b>« ════════════════════════ »</b> \n")
+		b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5334544901428229844\">ℹ️</tg-emoji> <b>Go Heap :</b> %s (Sys : %s)\n", formatBytes(int64(ms.HeapAlloc)), formatBytes(int64(ms.Sys))))
+		if m.cache != nil {
+			if avail, total, err := m.cache.DiskSpace(); err == nil && total > 0 {
+				b.WriteString(fmt.Sprintf("\n<tg-emoji emoji-id=\"5467538555158943525\">💭</tg-emoji> <b>فضای آزاد دیسک :</b> %s <b>از</b> %s\n", formatBytes(avail), formatBytes(total)))
+			}
+		}
+		b.WriteString("‏ <b>« ════════════════════════ »</b> \n")
 	}
 
 	statuses := m.inspector.Statuses()
@@ -2243,11 +2444,17 @@ func (m *Manager) sendStatus(ctx context.Context, chatID int64, editMsgID int, l
 	for _, st := range stats {
 		statsByID[st.ID] = st
 	}
-	b.WriteString("\n" + t.statusBotsHeader + "\n")
+	if lang == "en" {
+		b.WriteString("\n" + t.statusBotsHeader + "\n")
+	} else {
+		b.WriteString(t.statusBotsHeader + "\n")
+	}
 	for _, bs := range statuses {
 		state := t.statusBotOffline
+		botIcon := "<tg-emoji emoji-id=\"5411225014148014586\">🔴</tg-emoji>"
 		if bs.Ready {
 			state = t.statusBotReady
+			botIcon = "<tg-emoji emoji-id=\"5416081784641168838\">🟢</tg-emoji>"
 		}
 		name := fmt.Sprintf("#%d", bs.ID)
 		if bs.Username != "" {
@@ -2258,12 +2465,19 @@ func (m *Manager) sendStatus(ctx context.Context, chatID int64, editMsgID int, l
 			b.WriteString(fmt.Sprintf("• <code>%s</code> — %s | reads: %d (%s) | floods: %d\n",
 				html.EscapeString(name), state, st.Reads, formatBytes(st.ReadBytes), st.Floods))
 		} else {
-			b.WriteString(fmt.Sprintf("• <code>%s</code> — %s | خواندن: %d (%s) | Flood: %d\n",
-				html.EscapeString(name), state, st.Reads, formatBytes(st.ReadBytes), st.Floods))
+			b.WriteString(fmt.Sprintf("%s <code>%s</code> — %s | خواندن : %d (%s) | Flood : %d\n",
+				botIcon, html.EscapeString(name), state, st.Reads, formatBytes(st.ReadBytes), st.Floods))
 		}
 	}
+	if lang != "en" {
+		b.WriteString("\n‏ <b>« ════════════════════════ »</b> \n\n")
+	}
 
-	b.WriteString("\n" + t.statusCacheHeader + "\n")
+	if lang == "en" {
+		b.WriteString("\n" + t.statusCacheHeader + "\n")
+	} else {
+		b.WriteString(t.statusCacheHeader + "\n‏ <b>« ════════════════════════ »</b> \n")
+	}
 	if m.cache == nil {
 		b.WriteString("• " + t.statusCacheOff + "\n")
 	} else {
@@ -2278,7 +2492,9 @@ func (m *Manager) sendStatus(ctx context.Context, chatID int64, editMsgID int, l
 				formatBytes(cs.DiskUsed), formatBytes(cs.DiskMax), cs.DiskBlocks, renderProgressBar(lang, cs.DiskUsed, cs.DiskMax),
 				formatBytes(cs.RAMUsed), formatCapLabel(t, cs.RAMMax), cs.RAMBlocks, hitPct))
 		} else {
-			b.WriteString(fmt.Sprintf("• دیسک: %s / %s (%d بلوک) %s\n• رم: %s / %s (%d بلوک) | نرخ اصابت: %d%%\n",
+			b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5467538555158943525\">💭</tg-emoji> <b>دیسک : </b>%s / %s (%d بلوک) %s\n"+
+				"<tg-emoji emoji-id=\"5323442290708985472\">©</tg-emoji> <b>رم :</b> %s / %s (%d بلوک)\n"+
+				"<tg-emoji emoji-id=\"5451882707875276247\">🕯</tg-emoji> <b>نرخ اصابت :</b> %d%%\n‏ <b>« ════════════════════════ »</b> \n\n",
 				formatBytes(cs.DiskUsed), formatBytes(cs.DiskMax), cs.DiskBlocks, renderProgressBar(lang, cs.DiskUsed, cs.DiskMax),
 				formatBytes(cs.RAMUsed), formatCapLabel(t, cs.RAMMax), cs.RAMBlocks, hitPct))
 		}
@@ -2286,12 +2502,16 @@ func (m *Manager) sendStatus(ctx context.Context, chatID int64, editMsgID int, l
 
 	linkStats, err := m.store.LinkStats(ctx, now)
 	if err == nil {
-		b.WriteString("\n" + t.statusLinksHeader + "\n")
 		if lang == "en" {
+			b.WriteString("\n" + t.statusLinksHeader + "\n")
 			b.WriteString(fmt.Sprintf("• Active: %d | Expired: %d | Revoked: %d | Total: %d",
 				linkStats.Active, linkStats.Expired, linkStats.Revoked, linkStats.Total))
 		} else {
-			b.WriteString(fmt.Sprintf("• فعال: %d | منقضی: %d | لغوشده: %d | کل: %d",
+			b.WriteString(t.statusLinksHeader + "\n ‏ <b>« ════════════════════════ »</b> \n")
+			b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5416081784641168838\">🟢</tg-emoji> <b>فعال :</b> %d\n"+
+				"<tg-emoji emoji-id=\"5411225014148014586\">🔴</tg-emoji> <b>منقضی :</b> %d\n"+
+				"<tg-emoji emoji-id=\"5210952531676504517\">❌</tg-emoji> <b>لغوشده :</b> %d\n"+
+				"<tg-emoji emoji-id=\"5231200819986047254\">📊</tg-emoji> <b>کل :</b> %d",
 				linkStats.Active, linkStats.Expired, linkStats.Revoked, linkStats.Total))
 		}
 	}
@@ -2299,12 +2519,12 @@ func (m *Manager) sendStatus(ctx context.Context, chatID int64, editMsgID int, l
 	kb := &InlineKeyboardMarkup{
 		InlineKeyboard: [][]InlineKeyboardButton{
 			{
-				{Text: t.btnRefresh, CallbackData: "menu:status"},
-				{Text: t.btnCache, CallbackData: "menu:cache"},
+				{Text: t.btnRefresh, CallbackData: "menu:status", IconCustomEmojiID: emojiRefresh},
+				{Text: t.btnCache, CallbackData: "menu:cache", IconCustomEmojiID: emojiChart},
 			},
 			{
-				{Text: t.btnBots, CallbackData: "menu:bots"},
-				{Text: t.btnBack, CallbackData: "menu:home"},
+				{Text: t.btnBots, CallbackData: "menu:bots", IconCustomEmojiID: emojiBot},
+				{Text: t.btnBack, CallbackData: "menu:home", IconCustomEmojiID: emojiHome},
 			},
 		},
 	}
@@ -2330,19 +2550,42 @@ func (m *Manager) renderMainMenuText(ctx context.Context, lang string) string {
 	}
 
 	var b strings.Builder
-	b.WriteString(t.menuTitle + "\n\n")
-	b.WriteString(fmt.Sprintf("<b>%s:</b> %s\n", t.menuChannelLabel, renderChannelLabel(t, ch, ok)))
+	if lang == "en" {
+		b.WriteString(t.menuTitle + "\n\n")
+		b.WriteString(fmt.Sprintf("<b>%s:</b> %s\n", t.menuChannelLabel, renderChannelLabel(t, ch, ok)))
+		if m.gateway != nil {
+			gm := m.gateway.Metrics()
+			b.WriteString(fmt.Sprintf("<b>%s:</b> %d (%s)\n", t.menuViewersLabel, gm.ActiveStreams, formatMbps(gm.BytesPerSec)))
+		}
+		b.WriteString(fmt.Sprintf("<b>%s:</b> %d / %d\n", t.menuBotsLabel, m.inspector.ReadyCount(), len(statuses)))
+		if m.cache != nil {
+			cs := m.cache.Stats()
+			b.WriteString(fmt.Sprintf("<b>%s:</b> %s (%s / %s)\n", t.menuCacheLabel, renderProgressBar(lang, cs.DiskUsed, cs.DiskMax), formatBytes(cs.DiskUsed), formatCapLabel(t, cs.DiskMax)))
+		}
+		b.WriteString(fmt.Sprintf("<b>%s:</b> %d\n", t.menuLinksLabel, activeCount))
+		b.WriteString(fmt.Sprintf("<b>%s:</b> <code>%s</code>\n\n", t.menuDomainLabel, html.EscapeString(m.currentBaseURL(ctx))))
+		b.WriteString(t.menuHint)
+		return b.String()
+	}
+
+	viewersVal := "0 (0.0 Mbps)"
 	if m.gateway != nil {
 		gm := m.gateway.Metrics()
-		b.WriteString(fmt.Sprintf("<b>%s:</b> %d (%s)\n", t.menuViewersLabel, gm.ActiveStreams, formatMbps(gm.BytesPerSec)))
+		viewersVal = fmt.Sprintf("%d (%s)", gm.ActiveStreams, formatMbps(gm.BytesPerSec))
 	}
-	b.WriteString(fmt.Sprintf("<b>%s:</b> %d / %d\n", t.menuBotsLabel, m.inspector.ReadyCount(), len(statuses)))
+	cacheVal := t.statusCacheOff
 	if m.cache != nil {
 		cs := m.cache.Stats()
-		b.WriteString(fmt.Sprintf("<b>%s:</b> %s (%s / %s)\n", t.menuCacheLabel, renderProgressBar(lang, cs.DiskUsed, cs.DiskMax), formatBytes(cs.DiskUsed), formatCapLabel(t, cs.DiskMax)))
+		cacheVal = fmt.Sprintf("%s (%s / %s)", renderProgressBar(lang, cs.DiskUsed, cs.DiskMax), formatBytes(cs.DiskUsed), formatCapLabel(t, cs.DiskMax))
 	}
-	b.WriteString(fmt.Sprintf("<b>%s:</b> %d\n", t.menuLinksLabel, activeCount))
-	b.WriteString(fmt.Sprintf("<b>%s:</b> <code>%s</code>\n\n", t.menuDomainLabel, html.EscapeString(m.currentBaseURL(ctx))))
+	sepMenu := "‏<b> 《 ═══════════════════════ 》</b>"
+	b.WriteString(t.menuTitle + "\n\n" + sepMenu + "\n")
+	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5424818078833715060\">📣</tg-emoji> <b>%s :</b> %s\n%s\n", t.menuChannelLabel, renderChannelLabel(t, ch, ok), sepMenu))
+	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5210956306952758910\">👀</tg-emoji> <b>%s :</b> %s\n‏<b> 《 ═══════════════════════</b> <b>》</b>\n", t.menuViewersLabel, viewersVal))
+	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5906719881960628094\">🤖</tg-emoji> <b>%s :</b> %d / %d\n%s\n", t.menuBotsLabel, m.inspector.ReadyCount(), len(statuses), sepMenu))
+	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5334544901428229844\">ℹ️</tg-emoji> <b>%s :</b> %s\n%s\n", t.menuCacheLabel, cacheVal, sepMenu))
+	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5447410659077661506\">🌐</tg-emoji> <b>%s :</b> %d\n%s\n", t.menuLinksLabel, activeCount, sepMenu))
+	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5282843764451195532\">🖥</tg-emoji>  <b>%s :</b> <code>%s</code>\n%s\n\n", t.menuDomainLabel, html.EscapeString(m.currentBaseURL(ctx)), sepMenu))
 	b.WriteString(t.menuHint)
 	return b.String()
 }
@@ -2358,20 +2601,20 @@ func (m *Manager) mainMenuMarkup(ctx context.Context, t texts) *InlineKeyboardMa
 	return &InlineKeyboardMarkup{
 		InlineKeyboard: [][]InlineKeyboardButton{
 			{
-				{Text: t.btnNewLink, CallbackData: "menu:newlink"},
-				{Text: linksLabel, CallbackData: "links:page:0"},
+				{Text: t.btnNewLink, CallbackData: "menu:newlink", IconCustomEmojiID: emojiLink},
+				{Text: linksLabel, CallbackData: "links:page:0", IconCustomEmojiID: emojiGlobe},
 			},
 			{
-				{Text: botsLabel, CallbackData: "menu:bots"},
-				{Text: t.btnCache, CallbackData: "menu:cache"},
+				{Text: botsLabel, CallbackData: "menu:bots", IconCustomEmojiID: emojiBot},
+				{Text: t.btnCache, CallbackData: "menu:cache", IconCustomEmojiID: emojiChart},
 			},
 			{
-				{Text: t.btnSettings, CallbackData: "menu:settings"},
-				{Text: t.btnStatus, CallbackData: "menu:status"},
+				{Text: t.btnSettings, CallbackData: "menu:settings", IconCustomEmojiID: emojiGear},
+				{Text: t.btnStatus, CallbackData: "menu:status", IconCustomEmojiID: emojiCandle},
 			},
 			{
-				{Text: t.btnAPIKeys, CallbackData: "menu:api"},
-				{Text: t.btnHelp, CallbackData: "menu:help"},
+				{Text: t.btnAPIKeys, CallbackData: "menu:api", IconCustomEmojiID: emojiGame},
+				{Text: t.btnHelp, CallbackData: "menu:help", IconCustomEmojiID: emojiBookmark},
 			},
 		},
 	}
@@ -2401,8 +2644,22 @@ func formatLimitLabel(t texts, limit int) string {
 }
 
 func stripHTML(s string) string {
-	r := strings.NewReplacer("<b>", "", "</b>", "", "<code>", "", "</code>", "")
-	return r.Replace(s)
+	var b strings.Builder
+	b.Grow(len(s))
+	inTag := false
+	for _, r := range s {
+		switch r {
+		case '<':
+			inTag = true
+		case '>':
+			inTag = false
+		default:
+			if !inTag {
+				b.WriteRune(r)
+			}
+		}
+	}
+	return strings.TrimSpace(b.String())
 }
 
 func (m *Manager) deliverHTML(ctx context.Context, chatID int64, editMsgID int, text string, kb *InlineKeyboardMarkup) {
@@ -2507,11 +2764,11 @@ func langKeyboard(t texts) *InlineKeyboardMarkup {
 	return &InlineKeyboardMarkup{
 		InlineKeyboard: [][]InlineKeyboardButton{
 			{
-				{Text: "فارسی", CallbackData: "lang:fa"},
-				{Text: "English", CallbackData: "lang:en"},
+				{Text: "فارسی", CallbackData: "lang:fa", IconCustomEmojiID: emojiSparkles},
+				{Text: "English", CallbackData: "lang:en", IconCustomEmojiID: emojiGlobe},
 			},
 			{
-				{Text: t.btnBack, CallbackData: "menu:settings"},
+				{Text: t.btnBack, CallbackData: "menu:settings", IconCustomEmojiID: emojiHome},
 			},
 		},
 	}
@@ -2521,15 +2778,15 @@ func expiryKeyboard(t texts, nonce string) *InlineKeyboardMarkup {
 	return &InlineKeyboardMarkup{
 		InlineKeyboard: [][]InlineKeyboardButton{
 			{
-				{Text: t.btnExp1H, CallbackData: "exp:" + nonce + ":1h"},
-				{Text: t.btnExp2H, CallbackData: "exp:" + nonce + ":2h"},
+				{Text: t.btnExp1H, CallbackData: "exp:" + nonce + ":1h", IconCustomEmojiID: emojiHourglass},
+				{Text: t.btnExp2H, CallbackData: "exp:" + nonce + ":2h", IconCustomEmojiID: emojiHourglass},
 			},
 			{
-				{Text: t.btnExpCustom, CallbackData: "exp:" + nonce + ":custom"},
-				{Text: t.btnExpNever, CallbackData: "exp:" + nonce + ":never"},
+				{Text: t.btnExpCustom, CallbackData: "exp:" + nonce + ":custom", IconCustomEmojiID: emojiPencil},
+				{Text: t.btnExpNever, CallbackData: "exp:" + nonce + ":never", IconCustomEmojiID: emojiComet},
 			},
 			{
-				{Text: t.btnCancel, CallbackData: "exp:" + nonce + ":cancel"},
+				{Text: t.btnCancel, CallbackData: "exp:" + nonce + ":cancel", IconCustomEmojiID: emojiCross},
 			},
 		},
 	}
@@ -2538,8 +2795,8 @@ func expiryKeyboard(t texts, nonce string) *InlineKeyboardMarkup {
 func issuedLinkKeyboard(t texts, linkID string) *InlineKeyboardMarkup {
 	return &InlineKeyboardMarkup{
 		InlineKeyboard: [][]InlineKeyboardButton{
-			{{Text: t.btnRevoke, CallbackData: "rev:" + linkID}},
-			{{Text: t.btnActiveLinks, CallbackData: "links:page:0"}, {Text: t.btnBack, CallbackData: "menu:home"}},
+			{{Text: t.btnRevoke, CallbackData: "rev:" + linkID, IconCustomEmojiID: emojiTrash}},
+			{{Text: t.btnActiveLinks, CallbackData: "links:page:0", IconCustomEmojiID: emojiGlobe}, {Text: t.btnBack, CallbackData: "menu:home", IconCustomEmojiID: emojiHome}},
 		},
 	}
 }
@@ -2548,8 +2805,8 @@ func confirmKeyboard(t texts, yesCallback, noCallback string) *InlineKeyboardMar
 	return &InlineKeyboardMarkup{
 		InlineKeyboard: [][]InlineKeyboardButton{
 			{
-				{Text: t.btnConfirmYes, CallbackData: yesCallback},
-				{Text: t.btnConfirmNo, CallbackData: noCallback},
+				{Text: t.btnConfirmYes, CallbackData: yesCallback, IconCustomEmojiID: emojiCheck},
+				{Text: t.btnConfirmNo, CallbackData: noCallback, IconCustomEmojiID: emojiCross},
 			},
 		},
 	}
@@ -2558,7 +2815,7 @@ func confirmKeyboard(t texts, yesCallback, noCallback string) *InlineKeyboardMar
 func cancelKeyboard(t texts) *InlineKeyboardMarkup {
 	return &InlineKeyboardMarkup{
 		InlineKeyboard: [][]InlineKeyboardButton{
-			{{Text: t.btnCancel, CallbackData: "action:cancel"}},
+			{{Text: t.btnCancel, CallbackData: "action:cancel", IconCustomEmojiID: emojiCross}},
 		},
 	}
 }
@@ -2566,7 +2823,7 @@ func cancelKeyboard(t texts) *InlineKeyboardMarkup {
 func backMenuMarkup(t texts, target string) *InlineKeyboardMarkup {
 	return &InlineKeyboardMarkup{
 		InlineKeyboard: [][]InlineKeyboardButton{
-			{{Text: t.btnBack, CallbackData: target}},
+			{{Text: t.btnBack, CallbackData: target, IconCustomEmojiID: emojiHome}},
 		},
 	}
 }
