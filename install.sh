@@ -3,6 +3,17 @@
 # Supports Debian 12/13 & Ubuntu 24.04 (Origin + Iran Edge Relay + GitHub Auto-Updater).
 set -euo pipefail
 
+ORIG_ARGS=("$@")
+SPACE_SELF_TMP="${SPACE_SELF_TMP:-}"
+
+if [[ -n "${LC_ALL:-}" && "${LC_ALL}" != *[Uu][Tt][Ff]* ]]; then
+  if command -v locale >/dev/null 2>&1 && locale -a 2>/dev/null | grep -qiE '^C\.(utf8|UTF-8)$'; then
+    export LC_ALL="C.UTF-8"
+  fi
+elif [[ -z "${LC_CTYPE:-}" ]]; then
+  export LC_CTYPE="C.UTF-8"
+fi
+
 # -----------------------------------------------------------------------------
 # Defaults & runtime flags
 # -----------------------------------------------------------------------------
@@ -56,6 +67,7 @@ SET_DIRECT_INSTALL=0
 
 REQUIRED_GO_MINOR=26
 DEFAULT_GO_VERSION="1.26.2"
+TERM_COLS=80
 BOX_WIDTH=78
 
 usage() {
@@ -209,11 +221,26 @@ tui_init_colors() {
 tui_init_colors
 
 TUI_TTY_MODIFIED=0
-tui_cleanup() {
+TUI_SAVED_STTY=""
+
+tui_restore_tty() {
   if [[ "${TUI_TTY_MODIFIED}" -eq 1 && -w /dev/tty ]]; then
-    printf '\033[?25h' >/dev/tty 2>/dev/null || true
-    stty echo </dev/tty 2>/dev/null || true
+    printf '\033[?7h\033[?25h' >/dev/tty 2>/dev/null || true
+    if [[ -n "${TUI_SAVED_STTY:-}" ]]; then
+      stty "${TUI_SAVED_STTY}" </dev/tty 2>/dev/null || stty echo </dev/tty 2>/dev/null || true
+    else
+      stty echo </dev/tty 2>/dev/null || true
+    fi
+    TUI_SAVED_STTY=""
     TUI_TTY_MODIFIED=0
+  fi
+  return 0
+}
+
+tui_cleanup() {
+  tui_restore_tty
+  if [[ -n "${SPACE_SELF_TMP:-}" && "${EUID}" -eq 0 && -f "${SPACE_SELF_TMP}" ]]; then
+    rm -f "${SPACE_SELF_TMP}" 2>/dev/null || true
   fi
   return 0
 }
@@ -223,6 +250,30 @@ info() { printf "%s  [*]%s %s%s%s\n" "${C_CYAN}" "${C_RESET}" "${C_INK}" "$*" "$
 ok()   { printf "%s  [✓]%s %s%s%s\n" "${C_EMERALD}" "${C_RESET}" "${C_INK}" "$*" "${C_RESET}"; }
 warn() { printf "%s  [!]%s %s%s%s\n" "${C_AMBER}" "${C_RESET}" "${C_AMBER}" "$*" "${C_RESET}" >&2; }
 err()  { printf "%s  [✗]%s %s%s%s\n" "${C_ROSE}" "${C_RESET}" "${C_ROSE}" "$*" "${C_RESET}" >&2; }
+
+tui_refresh_size() {
+  local cols=""
+  if [[ -r /dev/tty ]]; then
+    cols="$(stty size </dev/tty 2>/dev/null | awk '{print $2}' || true)"
+  fi
+  if [[ -z "${cols}" || ! "${cols}" =~ ^[0-9]+$ || "${cols}" -le 0 ]]; then
+    if [[ -n "${COLUMNS:-}" && "${COLUMNS}" =~ ^[0-9]+$ && "${COLUMNS}" -gt 0 ]]; then
+      cols="${COLUMNS}"
+    elif command -v tput >/dev/null 2>&1; then
+      cols="$(tput cols 2>/dev/null || true)"
+    fi
+  fi
+  if [[ ! "${cols}" =~ ^[0-9]+$ ]]; then
+    cols=80
+  fi
+  if (( cols < 42 )); then cols=42; fi
+  if (( cols > 160 )); then cols=160; fi
+  TERM_COLS="${cols}"
+  BOX_WIDTH=$(( TERM_COLS - 2 ))
+  if (( BOX_WIDTH > 78 )); then BOX_WIDTH=78; fi
+  if (( BOX_WIDTH < 40 )); then BOX_WIDTH=40; fi
+  return 0
+}
 
 tui_repeat() {
   local ch="$1" count="$2" out="" i
@@ -234,6 +285,9 @@ tui_repeat() {
 
 tui_trunc() {
   local text="$1" max_len="$2"
+  if (( max_len <= 0 )); then
+    return 0
+  fi
   if (( ${#text} <= max_len )); then
     printf "%s" "${text}"
   elif (( max_len > 3 )); then
@@ -244,7 +298,11 @@ tui_trunc() {
 }
 
 tui_card_open() {
+  tui_refresh_size
   local title="$1"
+  local max_t=$((BOX_WIDTH - 6))
+  if (( max_t < 6 )); then max_t=6; fi
+  title="$(tui_trunc "${title}" "${max_t}")"
   local clean_title=" ${title} "
   local right_len=$((BOX_WIDTH - 2 - ${#clean_title}))
   if (( right_len < 1 )); then right_len=1; fi
@@ -274,6 +332,11 @@ tui_card_line() {
 tui_card_kv() {
   local label="$1" value="$2" val_color="${3:-${C_INK}}"
   local lwidth=19
+  if (( BOX_WIDTH < 52 )); then
+    lwidth=13
+  elif (( BOX_WIDTH < 64 )); then
+    lwidth=17
+  fi
   local clipped_label clipped_val pad_l pad_v
   clipped_label="$(tui_trunc "${label}" "${lwidth}")"
   pad_l=$((lwidth - ${#clipped_label}))
@@ -288,6 +351,7 @@ tui_card_kv() {
 }
 
 tui_banner() {
+  tui_refresh_size
   local line
   local -a art=(
     "███████╗██████╗  █████╗  ██████╗███████╗"
@@ -300,40 +364,59 @@ tui_banner() {
   local -a grad=("${C_CYAN}" "${C_CYAN}" "${C_VIOLET}" "${C_VIOLET}" "${C_EMERALD}" "${C_EMERALD}")
   printf "\n"
   tui_card_open "SPACE STREAM // CONTROL MATRIX"
-  for i in "${!art[@]}"; do
-    line="${art[$i]}"
-    local pad=$((BOX_WIDTH - 2 - ${#line}))
-    printf "%s│%s  %s%s%s%*s%s│%s\n" \
-      "${C_BORDER}" "${C_RESET}" "${grad[$i]}${C_BOLD}" "${line}" "${C_RESET}" "${pad}" "" "${C_BORDER}" "${C_RESET}"
-  done
-  tui_card_line "Zero-Copy Telegram MTProto Streaming Engine • Origin & Iran Edge Relay" "${C_MUTED}"
-  tui_card_line "Release v${APP_VERSION} • GitHub Auto-Updater + Rollback • ${REPO_SLUG}" "${C_CYAN}"
+  if (( BOX_WIDTH >= 50 )); then
+    for i in "${!art[@]}"; do
+      line="${art[$i]}"
+      local pad=$((BOX_WIDTH - 2 - ${#line}))
+      printf "%s│%s  %s%s%s%*s%s│%s\n" \
+        "${C_BORDER}" "${C_RESET}" "${grad[$i]}${C_BOLD}" "${line}" "${C_RESET}" "${pad}" "" "${C_BORDER}" "${C_RESET}"
+    done
+    tui_card_line "Zero-Copy Telegram MTProto Streaming Engine • Origin & Iran Edge Relay" "${C_MUTED}"
+    tui_card_line "Release v${APP_VERSION} • GitHub Auto-Updater + Rollback • ${REPO_SLUG}" "${C_CYAN}"
+  else
+    tui_card_line "◆ SPACE STREAM  v${APP_VERSION}" "${C_CYAN}${C_BOLD}"
+    tui_card_line "MTProto Gateway • Edge Relay" "${C_MUTED}"
+  fi
   tui_card_close
 }
 
 tui_step_progress() {
+  tui_refresh_size
   local current="$1" total="$2" label="$3"
-  local bar_len=24
+  local bar_len=20
+  if (( TERM_COLS < 78 )); then bar_len=16; fi
   local filled=$((current * bar_len / total))
   local empty=$((bar_len - filled))
   local pct=$((current * 100 / total))
-  local fill_str empty_str
+  local fill_str empty_str clipped_lbl
   fill_str="$(tui_repeat '█' "${filled}")"
   empty_str="$(tui_repeat '░' "${empty}")"
-  printf "\n  %s[%s%s%s%s%s]%s %s%3d%%%s  %sStep %d/%d:%s %s%s%s\n" \
-    "${C_BORDER}" "${C_EMERALD}" "${fill_str}" "${C_BORDER}" "${empty_str}" "${C_BORDER}" "${C_RESET}" \
-    "${C_CYAN}${C_BOLD}" "${pct}" "${C_RESET}" \
-    "${C_VIOLET}" "${current}" "${total}" "${C_RESET}" \
-    "${C_INK}${C_BOLD}" "${label}" "${C_RESET}"
+  if (( TERM_COLS >= 78 )); then
+    clipped_lbl="$(tui_trunc "${label}" $((TERM_COLS - 44)))"
+    printf "\n  %s[%s%s%s%s%s]%s %s%3d%%%s  %sStep %d/%d:%s %s%s%s\n" \
+      "${C_BORDER}" "${C_EMERALD}" "${fill_str}" "${C_BORDER}" "${empty_str}" "${C_BORDER}" "${C_RESET}" \
+      "${C_CYAN}${C_BOLD}" "${pct}" "${C_RESET}" \
+      "${C_VIOLET}" "${current}" "${total}" "${C_RESET}" \
+      "${C_INK}${C_BOLD}" "${clipped_lbl}" "${C_RESET}"
+  else
+    clipped_lbl="$(tui_trunc "${label}" $((TERM_COLS - 5)))"
+    printf "\n  %s[%s%s%s%s%s]%s %s%3d%%%s  %sStep %d/%d%s\n  %s▸%s %s%s%s\n" \
+      "${C_BORDER}" "${C_EMERALD}" "${fill_str}" "${C_BORDER}" "${empty_str}" "${C_BORDER}" "${C_RESET}" \
+      "${C_CYAN}${C_BOLD}" "${pct}" "${C_RESET}" \
+      "${C_VIOLET}" "${current}" "${total}" "${C_RESET}" \
+      "${C_CYAN}" "${C_RESET}" "${C_INK}${C_BOLD}" "${clipped_lbl}" "${C_RESET}"
+  fi
 }
 
 # Run a command with an animated Braille spinner when attached to an interactive TTY.
 # Logs full output safely and shows tail on failure without scrambling terminal.
 run_with_spinner() {
+  tui_refresh_size
   local title="$1"
   shift
-  local log_file
+  local log_file clipped_title
   log_file="$(mktemp)"
+  clipped_title="$(tui_trunc "${title}" $((TERM_COLS - 14)))"
 
   if [[ "${NON_INTERACTIVE}" -eq 1 || ! -t 1 || ! -w /dev/tty ]]; then
     info "${title}..."
@@ -355,14 +438,15 @@ run_with_spinner() {
   start_ts="$(date +%s)"
   "$@" >"${log_file}" 2>&1 &
   pid=$!
+  TUI_SAVED_STTY=""
   TUI_TTY_MODIFIED=1
   printf '\033[?25l' >/dev/tty 2>/dev/null || true
 
   while kill -0 "${pid}" 2>/dev/null; do
     elapsed=$(($(date +%s) - start_ts))
-    printf "\r  %s%s%s %s%s%s %s[%02ds]%s   " \
+    printf "\r\033[2K  %s%s%s %s%s%s %s[%02ds]%s" \
       "${C_CYAN}${C_BOLD}" "${frames[$idx]}" "${C_RESET}" \
-      "${C_INK}" "${title}" "${C_RESET}" \
+      "${C_INK}" "${clipped_title}" "${C_RESET}" \
       "${C_MUTED}" "${elapsed}" "${C_RESET}" >/dev/tty
     idx=$(((idx + 1) % ${#frames[@]}))
     sleep 0.1
@@ -373,33 +457,136 @@ run_with_spinner() {
   else
     rc=$?
   fi
-  printf '\033[?25h' >/dev/tty 2>/dev/null || true
-  TUI_TTY_MODIFIED=0
+  tui_restore_tty
   elapsed=$(($(date +%s) - start_ts))
 
   if [[ "${rc}" -eq 0 ]]; then
     printf "\r\033[2K  %s[✓]%s %s%s%s %s(%ds)%s\n" \
-      "${C_EMERALD}" "${C_RESET}" "${C_INK}" "${title}" "${C_RESET}" "${C_MUTED}" "${elapsed}" "${C_RESET}" >/dev/tty
+      "${C_EMERALD}" "${C_RESET}" "${C_INK}" "${clipped_title}" "${C_RESET}" "${C_MUTED}" "${elapsed}" "${C_RESET}" >/dev/tty
     rm -f "${log_file}"
     return 0
   else
     printf "\r\033[2K  %s[✗]%s %s%s failed%s %s(exit %d, %ds)%s\n" \
-      "${C_ROSE}" "${C_RESET}" "${C_ROSE}" "${title}" "${C_RESET}" "${C_MUTED}" "${rc}" "${elapsed}" "${C_RESET}" >/dev/tty
+      "${C_ROSE}" "${C_RESET}" "${C_ROSE}" "${clipped_title}" "${C_RESET}" "${C_MUTED}" "${rc}" "${elapsed}" "${C_RESET}" >/dev/tty
     tail -n 30 "${log_file}" >&2 || true
     rm -f "${log_file}"
     return "${rc}"
   fi
 }
 
+# Build a single-buffer boxed menu frame (strictly <= TERM_COLS wide; zero wrap glitch).
+_build_menu_frame() {
+  local header="$1" active="$2" redraw="$3" confirmed="$4" compact="$5" rendered_lines="$6"
+  shift 6
+  local -a items=("$@")
+  local count=${#items[@]}
+  local inner_w=$((BOX_WIDTH - 2))
+  local frame="" idx l d cl cd icon row_fg desc_color spaces pad_s
+
+  if (( redraw == 1 )); then
+    frame+=$'\033['"${rendered_lines}"$'A\r'
+  fi
+  frame+=$'\033[?7l'
+
+  local max_hdr=$((BOX_WIDTH - 7))
+  if (( max_hdr < 6 )); then max_hdr=6; fi
+  local hdr_clipped clean_hdr hdr_right
+  hdr_clipped="$(tui_trunc "${header}" "${max_hdr}")"
+  clean_hdr=" ◆ ${hdr_clipped} "
+  hdr_right=$((BOX_WIDTH - 2 - ${#clean_hdr}))
+  if (( hdr_right < 1 )); then hdr_right=1; fi
+  frame+=$'\r\033[2K'"${C_BORDER}╭──${C_VIOLET} ◆ ${C_INK}${C_BOLD}${hdr_clipped} ${C_RESET}${C_BORDER}$(tui_repeat '─' "${hdr_right}")╮${C_RESET}"$'\n'
+
+  for idx in "${!items[@]}"; do
+    l="${items[$idx]%%|*}"
+    d="${items[$idx]#*|}"
+    if [[ "${d}" == "${items[$idx]}" ]]; then d=""; fi
+
+    if (( idx == active )); then
+      if (( confirmed == 1 )); then
+        icon="✓"
+        row_fg="${C_EMERALD}${C_BOLD}"
+        desc_color="${C_EMERALD}"
+      else
+        icon="▸"
+        row_fg="${C_SEL_BG}${C_CYAN}${C_BOLD}"
+        desc_color="${C_INK}"
+      fi
+    else
+      icon=" "
+      row_fg="${C_MUTED}"
+      desc_color="${C_MUTED}"
+    fi
+
+    local prefix="${icon} $((idx + 1)). "
+    if (( compact == 0 )); then
+      local label_w=31
+      local desc_w=$((inner_w - ${#prefix} - label_w - 2))
+      local lpad dpad
+      cl="$(tui_trunc "${l}" "${label_w}")"
+      lpad=$((label_w - ${#cl}))
+      cd="$(tui_trunc "${d}" "${desc_w}")"
+      dpad=$((desc_w - ${#cd}))
+      if (( idx == active && confirmed == 0 )); then
+        frame+=$'\r\033[2K'"${C_BORDER}│${C_RESET} ${C_SEL_BG}${C_CYAN}${C_BOLD}${prefix}${C_INK}${C_BOLD}${cl}$(printf '%*s' "${lpad}" '')  ${C_MUTED}${cd}$(printf '%*s' "${dpad}" '')${C_RESET} ${C_BORDER}│${C_RESET}"$'\n'
+      elif (( idx == active && confirmed == 1 )); then
+        frame+=$'\r\033[2K'"${C_BORDER}│${C_RESET} ${C_EMERALD}${C_BOLD}${prefix}${cl}$(printf '%*s' "${lpad}" '')  ${desc_color}${cd}$(printf '%*s' "${dpad}" '')${C_RESET} ${C_BORDER}│${C_RESET}"$'\n'
+      else
+        frame+=$'\r\033[2K'"${C_BORDER}│${C_RESET} ${C_MUTED}${prefix}${C_INK}${cl}$(printf '%*s' "${lpad}" '')  ${C_MUTED}${cd}$(printf '%*s' "${dpad}" '')${C_RESET} ${C_BORDER}│${C_RESET}"$'\n'
+      fi
+    else
+      local max_l=$((inner_w - ${#prefix}))
+      local lpad
+      cl="$(tui_trunc "${l}" "${max_l}")"
+      lpad=$((max_l - ${#cl}))
+      if (( idx == active && confirmed == 0 )); then
+        frame+=$'\r\033[2K'"${C_BORDER}│${C_RESET} ${C_SEL_BG}${C_CYAN}${C_BOLD}${prefix}${C_INK}${C_BOLD}${cl}$(printf '%*s' "${lpad}" '')${C_RESET} ${C_BORDER}│${C_RESET}"$'\n'
+      elif (( idx == active && confirmed == 1 )); then
+        frame+=$'\r\033[2K'"${C_BORDER}│${C_RESET} ${C_EMERALD}${C_BOLD}${prefix}${cl}$(printf '%*s' "${lpad}" '')${C_RESET} ${C_BORDER}│${C_RESET}"$'\n'
+      else
+        frame+=$'\r\033[2K'"${C_BORDER}│${C_RESET} ${C_MUTED}${prefix}${C_INK}${cl}$(printf '%*s' "${lpad}" '')${C_RESET} ${C_BORDER}│${C_RESET}"$'\n'
+      fi
+    fi
+  done
+
+  if (( compact == 1 )); then
+    frame+=$'\r\033[2K'"${C_BORDER}├$(tui_repeat '─' "${BOX_WIDTH}")┤${C_RESET}"$'\n'
+    local sel_d="${items[$active]#*|}"
+    if [[ "${sel_d}" == "${items[$active]}" || -z "${sel_d}" ]]; then
+      sel_d="Use ↑/↓ Tab or 1-${count}, Enter to confirm"
+    fi
+    local cs spad
+    cs="$(tui_trunc "${sel_d}" $((inner_w - 2)))"
+    spad=$((inner_w - 2 - ${#cs}))
+    if (( spad < 0 )); then spad=0; fi
+    frame+=$'\r\033[2K'"${C_BORDER}│${C_RESET} ${C_CYAN}ℹ${C_RESET} ${C_MUTED}${cs}$(printf '%*s' "${spad}" '')${C_RESET} ${C_BORDER}│${C_RESET}"$'\n'
+  fi
+
+  local ftr_raw ftr ftr_right
+  if (( confirmed == 1 )); then
+    ftr_raw=" Selected #$((active + 1)) "
+  else
+    ftr_raw=" ↑/↓ Tab • 1-${count} • Enter "
+  fi
+  ftr="$(tui_trunc "${ftr_raw}" $((BOX_WIDTH - 4)))"
+  ftr_right=$((BOX_WIDTH - 2 - ${#ftr}))
+  if (( ftr_right < 1 )); then ftr_right=1; fi
+  frame+=$'\r\033[2K'"${C_BORDER}╰──${C_MUTED}${ftr}${C_BORDER}$(tui_repeat '─' "${ftr_right}")╯${C_RESET}"$'\n'
+  frame+=$'\033[?7h'
+
+  printf "%s" "${frame}" >/dev/tty
+}
+
 # Interactive arrow-key selector reading from /dev/tty even when piped through curl|bash.
 # Usage: tui_select "Prompt Header" RESULT_VAR "Option 1|Desc 1" "Option 2|Desc 2" ...
 tui_select() {
+  tui_refresh_size
   local header="$1"
   local result_var="$2"
   shift 2
   local -a items=("$@")
   local count=${#items[@]}
-  local selected=0 i label desc clipped_l clipped_d
+  local selected=0 i label desc
 
   if [[ "${NON_INTERACTIVE}" -eq 1 ]]; then
     printf -v "${result_var}" "1"
@@ -423,69 +610,94 @@ tui_select() {
     return 0
   fi
 
-  _render_menu_rows() {
-    local active="$1"
-    local idx l d cl cd
-    for idx in "${!items[@]}"; do
-      l="${items[$idx]%%|*}"
-      d="${items[$idx]#*|}"
-      if [[ "${d}" == "${items[$idx]}" ]]; then d=""; fi
-      cl="$(tui_trunc "${l}" 36)"
-      cd="$(tui_trunc "${d}" 44)"
-      printf "\033[2K" >/dev/tty
-      if (( idx == active )); then
-        printf "  %s▸ %d. %-36s %s%s%s\n" \
-          "${C_SEL_BG}${C_CYAN}${C_BOLD}" "$((idx + 1))" "${cl}" "${C_INK}" "${cd}" "${C_RESET}" >/dev/tty
-      else
-        printf "    %s%d.%s %s%-36s %s%s%s\n" \
-          "${C_MUTED}" "$((idx + 1))" "${C_RESET}" "${C_INK}" "${cl}" "${C_MUTED}" "${cd}" "${C_RESET}" >/dev/tty
-      fi
-    done
-  }
+  local compact=0
+  if (( BOX_WIDTH < 74 )); then compact=1; fi
+  local rendered_lines=$((count + 2))
+  if (( compact == 1 )); then rendered_lines=$((count + 4)); fi
 
-  printf "\n  %s◆ %s%s  %s(↑/↓ or 1-%d, Enter to confirm)%s\n" \
-    "${C_VIOLET}" "${C_INK}${C_BOLD}${header}" "${C_RESET}" "${C_MUTED}" "${count}" "${C_RESET}" >/dev/tty
+  printf "\n" >/dev/tty
+  if (( ${#header} > BOX_WIDTH - 7 )); then
+    printf "  %s◆%s %s%s%s\n" "${C_VIOLET}" "${C_RESET}" "${C_INK}${C_BOLD}" "${header}" "${C_RESET}" | fold -s -w "$((TERM_COLS - 2))" >/dev/tty
+  fi
 
+  TUI_SAVED_STTY="$(stty -g </dev/tty 2>/dev/null || true)"
   TUI_TTY_MODIFIED=1
+  stty -echo </dev/tty 2>/dev/null || true
   printf '\033[?25l' >/dev/tty 2>/dev/null || true
-  _render_menu_rows "${selected}"
 
-  local key="" k1="" k2=""
+  _build_menu_frame "${header}" "${selected}" 0 0 "${compact}" "${rendered_lines}" "${items[@]}"
+
+  local key="" k1="" ch="" seq="" n=0 last_lbl=""
   while true; do
     IFS= read -rsn1 key </dev/tty || break
-    if [[ "${key}" == $'\x1b' ]]; then
-      IFS= read -rsn1 -t 0.05 k1 </dev/tty || k1=""
-      if [[ "${k1}" == "[" || "${k1}" == "O" ]]; then
-        IFS= read -rsn1 -t 0.05 k2 </dev/tty || k2=""
-        case "${k2}" in
-          A) selected=$(((selected - 1 + count) % count)) ;;
-          B) selected=$(((selected + 1) % count)) ;;
-        esac
-      elif [[ -z "${k1}" ]]; then
-        selected=$((count - 1))
-        break
-      fi
+    if [[ "${key}" == $'\t' ]]; then
+      selected=$(((selected + 1) % count))
     elif [[ "${key}" == "k" || "${key}" == "K" ]]; then
       selected=$(((selected - 1 + count) % count))
     elif [[ "${key}" == "j" || "${key}" == "J" ]]; then
       selected=$(((selected + 1) % count))
     elif [[ "${key}" =~ ^[1-9]$ ]] && (( key >= 1 && key <= count )); then
       selected=$((key - 1))
-      printf "\033[%dA" "${count}" >/dev/tty
-      _render_menu_rows "${selected}"
+      _build_menu_frame "${header}" "${selected}" 1 1 "${compact}" "${rendered_lines}" "${items[@]}"
       break
-    elif [[ "${key}" == "" || "${key}" == $'\r' ]]; then
+    elif [[ -z "${key}" || "${key}" == $'\r' || "${key}" == $'\n' ]]; then
+      _build_menu_frame "${header}" "${selected}" 1 1 "${compact}" "${rendered_lines}" "${items[@]}"
       break
     elif [[ "${key}" == "q" || "${key}" == "Q" ]]; then
-      selected=$((count - 1))
-      break
+      last_lbl="${items[$((count - 1))]%%|*}"
+      if [[ "${last_lbl}" == "Exit" || "${last_lbl}" == "Cancel" ]]; then
+        selected=$((count - 1))
+        _build_menu_frame "${header}" "${selected}" 1 1 "${compact}" "${rendered_lines}" "${items[@]}"
+        break
+      fi
+      continue
+    elif [[ "${key}" == $'\x1b' ]]; then
+      IFS= read -rsn1 -t 0.20 k1 </dev/tty || k1=""
+      if [[ "${k1}" == "[" ]]; then
+        seq=""
+        n=0
+        while (( n < 16 )); do
+          n=$((n + 1))
+          IFS= read -rsn1 -t 0.05 ch </dev/tty || ch=""
+          [[ -n "${ch}" ]] || break
+          seq+="${ch}"
+          if [[ "${ch}" =~ [@-~] ]]; then
+            break
+          fi
+        done
+        if [[ "${seq}" == "A" || "${seq}" =~ ^[0-9]+\;[0-9]+A$ ]]; then
+          selected=$(((selected - 1 + count) % count))
+        elif [[ "${seq}" == "B" || "${seq}" =~ ^[0-9]+\;[0-9]+B$ ]]; then
+          selected=$(((selected + 1) % count))
+        elif [[ "${seq}" == "Z" ]]; then
+          selected=$(((selected - 1 + count) % count))
+        elif [[ "${seq}" == "H" || "${seq}" == "1~" ]]; then
+          selected=0
+        elif [[ "${seq}" == "F" || "${seq}" == "4~" ]]; then
+          selected=$((count - 1))
+        else
+          # Focus events (I/O on tab switch), Left/Right, mouse/unknown CSI: ignore cleanly
+          continue
+        fi
+      elif [[ "${k1}" == "O" ]]; then
+        IFS= read -rsn1 -t 0.10 ch </dev/tty || ch=""
+        case "${ch}" in
+          A) selected=$(((selected - 1 + count) % count)) ;;
+          B) selected=$(((selected + 1) % count)) ;;
+          H) selected=0 ;;
+          F) selected=$((count - 1)) ;;
+          *) continue ;;
+        esac
+      else
+        continue
+      fi
+    else
+      continue
     fi
-    printf "\033[%dA" "${count}" >/dev/tty
-    _render_menu_rows "${selected}"
+    _build_menu_frame "${header}" "${selected}" 1 0 "${compact}" "${rendered_lines}" "${items[@]}"
   done
 
-  printf '\033[?25h' >/dev/tty 2>/dev/null || true
-  TUI_TTY_MODIFIED=0
+  tui_restore_tty
   printf -v "${result_var}" "%d" "$((selected + 1))"
   return 0
 }
@@ -507,6 +719,7 @@ prompt_input() {
   else
     IFS= read -r val
   fi
+  val="${val%$'\r'}"
   val="${val#"${val%%[![:space:]]*}"}"
   val="${val%"${val##*[![:space:]]}"}"
   if [[ -z "${val}" ]]; then
@@ -529,6 +742,7 @@ prompt_secret() {
     IFS= read -rsp "" val
   fi
   printf "\n"
+  val="${val%$'\r'}"
   val="${val#"${val%%[![:space:]]*}"}"
   val="${val%"${val##*[![:space:]]}"}"
   printf -v "${var_name}" "%s" "${val}"
@@ -651,8 +865,107 @@ unit_status_label() {
   fi
 }
 
+ensure_root_privileges() {
+  if [[ "${EUID}" -eq 0 ]]; then
+    export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/go/bin:${PATH:-}"
+    export GOCACHE="${GOCACHE:-/root/.cache/go-build}"
+    export GOPATH="${GOPATH:-/root/go}"
+    export GOMODCACHE="${GOMODCACHE:-/root/go/pkg/mod}"
+    return 0
+  fi
+
+  if ! command -v sudo >/dev/null 2>&1; then
+    err "Root privileges are required and 'sudo' is not installed on this host."
+    exit 1
+  fi
+
+  if ! sudo -n true 2>/dev/null; then
+    if [[ "${NON_INTERACTIVE}" -eq 1 && ! -r /dev/tty ]]; then
+      err "Passwordless sudo or interactive TTY is required with --non-interactive."
+      exit 1
+    fi
+    info "Elevating via sudo for user '$(id -un)'..."
+    if [[ -r /dev/tty ]]; then
+      if ! sudo -v </dev/tty; then
+        err "sudo authentication failed or user is not in sudoers."
+        exit 1
+      fi
+    else
+      if ! sudo -v; then
+        err "sudo authentication failed or user is not in sudoers."
+        exit 1
+      fi
+    fi
+  fi
+
+  tui_refresh_size
+  local -a env_pairs=(
+    "TERM=${TERM:-xterm-256color}"
+    "COLORTERM=${COLORTERM:-}"
+    "NO_COLOR=${NO_COLOR:-}"
+    "COLUMNS=${TERM_COLS}"
+    "LINES=${LINES:-40}"
+    "SPACE_REPO=${REPO_SLUG}"
+    "SPACE_BRANCH=${REPO_BRANCH}"
+    "SPACE_REPO_DIR=${REPO_DIR}"
+    "SPACE_SOURCE_URL=${SOURCE_URL}"
+  )
+
+  # Preserve GitHub PAT without putting it on argv if sudoers allows --preserve-env
+  local -a sudo_extra=()
+  if [[ -n "${GITHUB_TOKEN:-}" ]]; then
+    if sudo -n --preserve-env=GITHUB_TOKEN,GH_TOKEN true 2>/dev/null; then
+      sudo_extra+=("--preserve-env=GITHUB_TOKEN,GH_TOKEN")
+    fi
+  fi
+
+  local src_path="${BASH_SOURCE[0]:-}"
+  if [[ -n "${src_path}" && -f "${src_path}" && "${src_path}" != /dev/fd/* && "${src_path}" != /proc/self/fd/* ]]; then
+    local script_abs
+    script_abs="$(cd "$(dirname "${src_path}")" && pwd)/$(basename "${src_path}")"
+    if [[ -r /dev/tty ]]; then
+      exec sudo "${sudo_extra[@]}" env "${env_pairs[@]}" "SPACE_SELF_TMP=${SPACE_SELF_TMP}" bash "${script_abs}" "${ORIG_ARGS[@]}" </dev/tty
+    else
+      exec sudo "${sudo_extra[@]}" env "${env_pairs[@]}" "SPACE_SELF_TMP=${SPACE_SELF_TMP}" bash "${script_abs}" "${ORIG_ARGS[@]}"
+    fi
+  fi
+
+  # Piped execution (e.g. curl -fsSL .../install.sh | bash without sudo):
+  local tmp_self raw_url=""
+  tmp_self="$(mktemp /tmp/space-stream-install.XXXXXX.sh)"
+  chmod 0700 "${tmp_self}"
+
+  if [[ -n "${SOURCE_URL}" && -f "${SOURCE_URL}/install.sh" ]]; then
+    cp -f "${SOURCE_URL}/install.sh" "${tmp_self}"
+  else
+    raw_url="https://raw.githubusercontent.com/${REPO_SLUG}/${REPO_BRANCH}/install.sh"
+    local -a curl_hdr=()
+    if [[ -n "${GITHUB_TOKEN:-}" ]]; then
+      curl_hdr=(-H "Authorization: token ${GITHUB_TOKEN}")
+    fi
+    if ! curl -fsSL "${curl_hdr[@]}" "${raw_url}" -o "${tmp_self}"; then
+      rm -f "${tmp_self}"
+      err "Could not re-fetch ${raw_url} for sudo elevation."
+      err "Run instead: curl -fsSL ${raw_url} | sudo bash"
+      exit 1
+    fi
+  fi
+
+  if [[ ! -s "${tmp_self}" ]] || ! head -n1 "${tmp_self}" | grep -q '^#!'; then
+    rm -f "${tmp_self}"
+    err "Fetched installer script looks invalid; aborting elevation."
+    exit 1
+  fi
+
+  if [[ -r /dev/tty ]]; then
+    exec sudo "${sudo_extra[@]}" env "${env_pairs[@]}" "SPACE_SELF_TMP=${tmp_self}" bash "${tmp_self}" "${ORIG_ARGS[@]}" </dev/tty
+  else
+    exec sudo "${sudo_extra[@]}" env "${env_pairs[@]}" "SPACE_SELF_TMP=${tmp_self}" bash "${tmp_self}" "${ORIG_ARGS[@]}"
+  fi
+}
+
 render_telemetry_card() {
-  local arch gbin go_state="missing" pub_ip="local"
+  local arch gbin go_state="missing" pub_ip="local" priv_label
   arch="$(detect_arch)"
   OS_ID="unknown"; OS_VERSION="unknown"; OS_PRETTY="unknown"
   if [[ -f /etc/os-release ]]; then
@@ -674,6 +987,13 @@ render_telemetry_card() {
   if command -v hostname >/dev/null 2>&1; then
     pub_ip="$(hostname -I 2>/dev/null | awk '{print $1}' || echo "local")"
   fi
+  if [[ "${EUID}" -eq 0 && -n "${SUDO_USER:-}" ]]; then
+    priv_label="root (sudo: ${SUDO_USER})"
+  elif [[ "${EUID}" -eq 0 ]]; then
+    priv_label="root"
+  else
+    priv_label="$(id -un) (sudo auto)"
+  fi
 
   local bin_state origin_st relay_st autoup_st active_units=""
   bin_state="$(get_installed_version_line)"
@@ -694,6 +1014,7 @@ render_telemetry_card() {
   printf "\n"
   tui_card_open "SYSTEM TELEMETRY"
   tui_card_kv "Host / Arch" "${OS_PRETTY} (${arch}) • ${pub_ip}" "${C_INK}"
+  tui_card_kv "Session" "${priv_label}" "${C_INK}"
   tui_card_kv "Installed Binary" "${bin_state}" "${C_CYAN}"
   tui_card_kv "Go / Proxy" "${go_state} / ${PROXY_STATUS}" "${C_INK}"
   tui_card_kv "Origin Unit" "${origin_st}" "${origin_color}"
@@ -708,19 +1029,85 @@ render_telemetry_card() {
 render_tui_preview() {
   tui_banner
   render_telemetry_card
+  tui_refresh_size
 
-  printf "\n  %s◆ Interactive Control Menu%s  %s(↑/↓ or 1-7, Enter to confirm)%s\n" \
-    "${C_VIOLET}" "${C_RESET}" "${C_MUTED}" "${C_RESET}"
-  printf "  %s▸ 1. %-36s %s%s%s\n" "${C_SEL_BG}${C_CYAN}${C_BOLD}" "Install / Configure Origin Server" "${C_INK}" "Telegram MTProto + Manager Bot + SSL" "${C_RESET}"
-  printf "    %s2.%s %s%-36s %s%s%s\n" "${C_MUTED}" "${C_RESET}" "${C_INK}" "Install / Configure Edge Relay" "${C_MUTED}" "Iran L1/L2 Caching Relay (no Telegram)" "${C_RESET}"
-  printf "    %s3.%s %s%-36s %s%s%s\n" "${C_MUTED}" "${C_RESET}" "${C_INK}" "Update from GitHub (+ Rollback)" "${C_MUTED}" "Pull ${REPO_SLUG}, rebuild & check" "${C_RESET}"
-  printf "    %s4.%s %s%-36s %s%s%s\n" "${C_MUTED}" "${C_RESET}" "${C_INK}" "Toggle Daily Auto-Update Timer" "${C_MUTED}" "systemd daily sync via space-update" "${C_RESET}"
-  printf "    %s5.%s %s%-36s %s%s%s\n" "${C_MUTED}" "${C_RESET}" "${C_INK}" "System Health & Telemetry Check" "${C_MUTED}" "Check units, /healthz & open ports" "${C_RESET}"
-  printf "    %s6.%s %s%-36s %s%s%s\n" "${C_MUTED}" "${C_RESET}" "${C_INK}" "Uninstall Service" "${C_MUTED}" "Clean remove systemd unit & proxy" "${C_RESET}"
-  printf "    %s7.%s %s%-36s %s%s%s\n" "${C_MUTED}" "${C_RESET}" "${C_INK}" "Exit" "${C_MUTED}" "Leave Space Control Matrix" "${C_RESET}"
+  local -a preview_items=(
+    "Install / Configure Origin Server|Telegram MTProto + Manager Bot + Pool + SSL"
+    "Install / Configure Edge Relay|Iran L1/L2 Caching Relay (no Telegram)"
+    "Update from GitHub (+ Rollback)|Pull ${REPO_SLUG}, rebuild & healthcheck"
+    "Toggle Daily Auto-Update Timer|Enable or disable systemd daily auto-update"
+    "System Health & Telemetry Check|Check units, /healthz endpoints & open ports"
+    "Uninstall Service|Remove systemd unit, proxy & optionally data"
+    "Exit|Close Space Control Matrix"
+  )
+  local compact=0
+  if (( BOX_WIDTH < 74 )); then compact=1; fi
+  local rendered_lines=$((${#preview_items[@]} + 2))
+  if (( compact == 1 )); then rendered_lines=$((${#preview_items[@]} + 4)); fi
+
+  # Render boxed menu non-interactively to stdout for preview parity
+  local inner_w=$((BOX_WIDTH - 2))
+  local max_hdr=$((BOX_WIDTH - 7))
+  local hdr_clipped
+  hdr_clipped="$(tui_trunc "Select Action" "${max_hdr}")"
+  local hdr_right=$((BOX_WIDTH - 2 - 4 - ${#hdr_clipped}))
+  if (( hdr_right < 1 )); then hdr_right=1; fi
+  printf "\n%s╭──%s ◆ %s%s %s%s╮%s\n" \
+    "${C_BORDER}" "${C_VIOLET}" "${C_INK}${C_BOLD}" "${hdr_clipped}" "${C_RESET}${C_BORDER}" \
+    "$(tui_repeat '─' "${hdr_right}")" "${C_RESET}"
+
+  local idx l d cl cd
+  for idx in "${!preview_items[@]}"; do
+    l="${preview_items[$idx]%%|*}"
+    d="${preview_items[$idx]#*|}"
+    local prefix="  $((idx + 1)). "
+    if (( idx == 0 )); then prefix="▸ $((idx + 1)). "; fi
+    if (( compact == 0 )); then
+      local label_w=31
+      local desc_w=$((inner_w - ${#prefix} - label_w - 2))
+      cl="$(tui_trunc "${l}" "${label_w}")"
+      cd="$(tui_trunc "${d}" "${desc_w}")"
+      local lpad=$((label_w - ${#cl}))
+      local dpad=$((desc_w - ${#cd}))
+      if (( idx == 0 )); then
+        printf "%s│%s %s%s%s%s%*s  %s%s%*s%s %s│%s\n" \
+          "${C_BORDER}" "${C_RESET}" "${C_SEL_BG}${C_CYAN}${C_BOLD}" "${prefix}" "${C_INK}${C_BOLD}" "${cl}" "${lpad}" "" "${C_MUTED}" "${cd}" "${dpad}" "" "${C_RESET}" "${C_BORDER}" "${C_RESET}"
+      else
+        printf "%s│%s %s%s%s%s%*s  %s%s%*s%s %s│%s\n" \
+          "${C_BORDER}" "${C_RESET}" "${C_MUTED}" "${prefix}" "${C_INK}" "${cl}" "${lpad}" "" "${C_MUTED}" "${cd}" "${dpad}" "" "${C_RESET}" "${C_BORDER}" "${C_RESET}"
+      fi
+    else
+      local max_l=$((inner_w - ${#prefix}))
+      cl="$(tui_trunc "${l}" "${max_l}")"
+      local lpad=$((max_l - ${#cl}))
+      if (( idx == 0 )); then
+        printf "%s│%s %s%s%s%s%*s%s %s│%s\n" \
+          "${C_BORDER}" "${C_RESET}" "${C_SEL_BG}${C_CYAN}${C_BOLD}" "${prefix}" "${C_INK}${C_BOLD}" "${cl}" "${lpad}" "" "${C_RESET}" "${C_BORDER}" "${C_RESET}"
+      else
+        printf "%s│%s %s%s%s%s%*s%s %s│%s\n" \
+          "${C_BORDER}" "${C_RESET}" "${C_MUTED}" "${prefix}" "${C_INK}" "${cl}" "${lpad}" "" "${C_RESET}" "${C_BORDER}" "${C_RESET}"
+      fi
+    fi
+  done
+
+  if (( compact == 1 )); then
+    tui_card_sep
+    local first_d="${preview_items[0]#*|}"
+    local cs spad
+    cs="$(tui_trunc "${first_d}" $((inner_w - 2)))"
+    spad=$((inner_w - 2 - ${#cs}))
+    printf "%s│%s %sℹ%s %s%s%*s%s %s│%s\n" \
+      "${C_BORDER}" "${C_RESET}" "${C_CYAN}" "${C_RESET}" "${C_MUTED}" "${cs}" "${spad}" "" "${C_RESET}" "${C_BORDER}" "${C_RESET}"
+  fi
+  local ftr=" ↑/↓ Tab • 1-${#preview_items[@]} • Enter "
+  local ftr_right=$((BOX_WIDTH - 2 - ${#ftr}))
+  printf "%s╰──%s%s%s%s╯%s\n" \
+    "${C_BORDER}" "${C_MUTED}" "${ftr}" "${C_BORDER}" "$(tui_repeat '─' "${ftr_right}")" "${C_RESET}"
 
   tui_step_progress 4 5 "Building static Go binary & verifying /healthz"
-  printf "  %s[✓]%s %sHealth probe http://127.0.0.1:8098/healthz -> 204 (12ms)%s\n\n" "${C_EMERALD}" "${C_RESET}" "${C_INK}" "${C_RESET}"
+  local probe_msg
+  probe_msg="$(tui_trunc "Health probe http://127.0.0.1:8098/healthz -> 204 (12ms)" $((TERM_COLS - 7)))"
+  printf "  %s[✓]%s %s%s%s\n\n" "${C_EMERALD}" "${C_RESET}" "${C_INK}" "${probe_msg}" "${C_RESET}"
 }
 
 # -----------------------------------------------------------------------------
@@ -760,15 +1147,19 @@ save_github_token_if_requested() {
   ok "Saved GitHub token to ${GITHUB_AUTH_ENV} (mode 0600)"
 }
 
+git_safe() {
+  GIT_TERMINAL_PROMPT=0 git -c "safe.directory=*" "$@"
+}
+
 git_with_auth() {
   local url="$1"
   shift
   if [[ -n "${GITHUB_TOKEN}" && "${url}" == https://* ]]; then
     local auth_b64
     auth_b64="$(b64_single_line "x-access-token:${GITHUB_TOKEN}")"
-    GIT_TERMINAL_PROMPT=0 git -c "http.extraHeader=Authorization: Basic ${auth_b64}" "$@"
+    GIT_TERMINAL_PROMPT=0 git -c "safe.directory=*" -c "http.extraHeader=Authorization: Basic ${auth_b64}" "$@"
   else
-    GIT_TERMINAL_PROMPT=0 git "$@"
+    git_safe "$@"
   fi
 }
 
@@ -792,7 +1183,7 @@ sync_repo_source() {
 
   if [[ -d "${target_dir}/.git" ]]; then
     local dirty
-    dirty="$(git -C "${target_dir}" status --porcelain 2>/dev/null || true)"
+    dirty="$(git_safe -C "${target_dir}" status --porcelain 2>/dev/null || true)"
     if [[ -n "${dirty}" ]]; then
       err "Local checkout ${target_dir} has uncommitted changes; refusing to overwrite."
       exit 1
@@ -817,7 +1208,7 @@ sync_repo_source() {
         exit 1
       fi
     fi
-    git -C "${target_dir}" checkout -B "${REPO_BRANCH}" FETCH_HEAD >/dev/null 2>&1
+    git_safe -C "${target_dir}" checkout -B "${REPO_BRANCH}" FETCH_HEAD >/dev/null 2>&1
     return 0
   fi
 
@@ -867,23 +1258,40 @@ install_cli_wrappers() {
     install -m 0755 "${src_root}/update.sh" "${LOCAL_SCRIPT_DIR}/update.sh"
   fi
 
+  if [[ ! -f "${LOCAL_SCRIPT_DIR}/install.sh" && -n "${BASH_SOURCE[0]:-}" && -f "${BASH_SOURCE[0]}" ]]; then
+    install -m 0755 "${BASH_SOURCE[0]}" "${LOCAL_SCRIPT_DIR}/install.sh" 2>/dev/null || true
+  fi
+
   cat > "${CTL_BIN}" <<EOF
 #!/usr/bin/env bash
 set -euo pipefail
+TARGET="${LOCAL_SCRIPT_DIR}/install.sh"
 if [[ -f "${DEFAULT_REPO_DIR}/install.sh" ]]; then
-  exec bash "${DEFAULT_REPO_DIR}/install.sh" "\$@"
+  TARGET="${DEFAULT_REPO_DIR}/install.sh"
 fi
-exec bash "${LOCAL_SCRIPT_DIR}/install.sh" "\$@"
+if [[ "\${EUID}" -ne 0 ]]; then
+  for a in "\$@"; do
+    case "\$a" in
+      --help|-h|--dry-run|--tui-preview) exec bash "\${TARGET}" "\$@" ;;
+    esac
+  done
+  exec sudo bash "\${TARGET}" "\$@"
+fi
+exec bash "\${TARGET}" "\$@"
 EOF
   chmod 0755 "${CTL_BIN}"
 
   cat > "${UPDATE_BIN}" <<EOF
 #!/usr/bin/env bash
 set -euo pipefail
+TARGET="${LOCAL_SCRIPT_DIR}/install.sh"
 if [[ -f "${DEFAULT_REPO_DIR}/install.sh" ]]; then
-  exec bash "${DEFAULT_REPO_DIR}/install.sh" --update "\$@"
+  TARGET="${DEFAULT_REPO_DIR}/install.sh"
 fi
-exec bash "${LOCAL_SCRIPT_DIR}/install.sh" --update "\$@"
+if [[ "\${EUID}" -ne 0 ]]; then
+  exec sudo bash "\${TARGET}" --update "\$@"
+fi
+exec bash "\${TARGET}" --update "\$@"
 EOF
   chmod 0755 "${UPDATE_BIN}"
   ok "Installed CLI shortcuts: ${CTL_BIN} and ${UPDATE_BIN}"
@@ -955,13 +1363,13 @@ build_binary_from_src() {
 
   bver="${SPACE_BUILD_VERSION:-}"
   if [[ -z "${bver}" ]] && command -v git >/dev/null 2>&1; then
-    bver="$(git -C "${src_root}" describe --tags --exact-match 2>/dev/null | sed 's/^v//' || true)"
+    bver="$(git_safe -C "${src_root}" describe --tags --exact-match 2>/dev/null | sed 's/^v//' || true)"
   fi
   bver="${bver:-${APP_VERSION}}"
 
   bcommit="${SPACE_BUILD_COMMIT:-}"
-  if [[ -z "${bcommit}" ]] && command -v git >/dev/null 2>&1 && git -C "${src_root}" rev-parse --short HEAD >/dev/null 2>&1; then
-    bcommit="$(git -C "${src_root}" rev-parse --short HEAD)"
+  if [[ -z "${bcommit}" ]] && command -v git >/dev/null 2>&1 && git_safe -C "${src_root}" rev-parse --short HEAD >/dev/null 2>&1; then
+    bcommit="$(git_safe -C "${src_root}" rev-parse --short HEAD)"
   fi
   bcommit="${bcommit:-dev}"
   bdate="${SPACE_BUILD_DATE:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"
@@ -1058,7 +1466,7 @@ run_update() {
   fi
 
   local remote_sha installed_sha
-  remote_sha="$(git -C "${REPO_DIR}" rev-parse --short HEAD 2>/dev/null || echo "")"
+  remote_sha="$(git_safe -C "${REPO_DIR}" rev-parse --short HEAD 2>/dev/null || echo "")"
   installed_sha="$(get_installed_commit)"
 
   if [[ "${FORCE_UPDATE}" -eq 0 && -x "${BIN_PATH}" && -n "${remote_sha}" && "${remote_sha}" == "${installed_sha}" ]]; then
@@ -1295,23 +1703,18 @@ run_uninstall() {
   rm -rf "/etc/systemd/system/${SERVICE_NAME}.service.d"
   systemctl daemon-reload
 
-  if [[ -f "/etc/caddy/conf.d/${SERVICE_NAME}.caddy" ]]; then
-    rm -f "/etc/caddy/conf.d/${SERVICE_NAME}.caddy"
+  if [[ -f /etc/caddy/Caddyfile || -f "/etc/caddy/conf.d/${SERVICE_NAME}.caddy" || -f "/etc/caddy/snippets/${SERVICE_NAME}.caddy" ]]; then
+    caddy_tool strip "${SERVICE_NAME}" /etc/caddy/Caddyfile 2>/dev/null || true
     if command -v caddy >/dev/null 2>&1 && systemctl is-active --quiet caddy 2>/dev/null; then
       if caddy validate --config /etc/caddy/Caddyfile >/dev/null 2>&1; then
         systemctl reload caddy || true
       fi
     fi
-    ok "Removed Caddy snippet /etc/caddy/conf.d/${SERVICE_NAME}.caddy"
+    ok "Removed Caddy rules/snippets for ${SERVICE_NAME}"
   fi
 
   local removed_nginx=0 f
-  for f in "/etc/nginx/sites-enabled/${SERVICE_NAME}-"*.conf; do
-    [[ -e "$f" ]] || continue
-    rm -f "$f"
-    removed_nginx=1
-  done
-  for f in "/etc/nginx/sites-available/${SERVICE_NAME}-"*.conf; do
+  for f in "/etc/nginx/sites-enabled/${SERVICE_NAME}-"*.conf "/etc/nginx/sites-available/${SERVICE_NAME}-"*.conf "/etc/nginx/snippets/${SERVICE_NAME}.conf"; do
     [[ -e "$f" ]] || continue
     rm -f "$f"
     removed_nginx=1
@@ -1358,7 +1761,7 @@ run_uninstall() {
 # -----------------------------------------------------------------------------
 ensure_apt_packages() {
   local need=() cmd_pkg c p
-  for cmd_pkg in "git:git" "curl:curl" "sqlite3:sqlite3" "gpg:gnupg"; do
+  for cmd_pkg in "git:git" "curl:curl" "sqlite3:sqlite3" "gpg:gnupg" "python3:python3"; do
     c="${cmd_pkg%%:*}"
     p="${cmd_pkg#*:}"
     if ! command -v "${c}" >/dev/null 2>&1; then
@@ -1370,7 +1773,7 @@ ensure_apt_packages() {
   fi
   if [[ ${#need[@]} -gt 0 ]]; then
     run_with_spinner "Installing packages (${need[*]})" \
-      bash -c "DEBIAN_FRONTEND=noninteractive apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ${need[*]}"
+      bash -c "DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=60 update -qq && DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=60 install -y -qq ${need[*]}"
   fi
   return 0
 }
@@ -1428,55 +1831,248 @@ install_caddy_official() {
   ok "Caddy installed: $(caddy version 2>/dev/null || echo ok)"
 }
 
-configure_caddy_site() {
-  local domain="$1" path_prefix="$2" listen_addr="$3"
-  install_caddy_official
-  mkdir -p /etc/caddy/conf.d
+caddy_tool() {
+  python3 - "$@" <<'PY'
+import glob
+import os
+import re
+import sys
 
-  if [[ -f /etc/caddy/Caddyfile ]]; then
-    cp /etc/caddy/Caddyfile "/etc/caddy/Caddyfile.bak.$(date +%Y%m%d%H%M%S)"
-    if ! grep -qE '/etc/caddy/conf\.d/\*\.caddy' /etc/caddy/Caddyfile; then
-      printf '\nimport /etc/caddy/conf.d/*.caddy\n' >> /etc/caddy/Caddyfile
-    fi
-  else
-    cat > /etc/caddy/Caddyfile <<'EOF'
-import /etc/caddy/conf.d/*.caddy
-EOF
-  fi
+def read_text(p):
+    with open(p, "r", encoding="utf-8", errors="replace") as f:
+        return f.read()
 
-  local conf_file="/etc/caddy/conf.d/${SERVICE_NAME}.caddy"
-  if [[ -n "${path_prefix}" ]]; then
-    cat > "${conf_file}" <<EOF
-${domain} {
-	handle ${path_prefix}/stream/* {
-		reverse_proxy ${listen_addr} {
-			flush_interval -1
-			transport http {
-				read_timeout 0
-				write_timeout 0
-			}
-		}
-	}
+def write_text(p, s):
+    with open(p, "w", encoding="utf-8") as f:
+        f.write(s)
 
-	handle ${path_prefix}/api/* {
-		reverse_proxy ${listen_addr} {
-			flush_interval -1
-			transport http {
-				read_timeout 0
-				write_timeout 0
-			}
-		}
-	}
+def strip_comment(line):
+    in_dq = False
+    in_bt = False
+    esc = False
+    out = []
+    for ch in line:
+        if esc:
+            out.append(ch)
+            esc = False
+            continue
+        if ch == "\\" and in_dq:
+            out.append(ch)
+            esc = True
+            continue
+        if ch == '"' and not in_bt:
+            in_dq = not in_dq
+        elif ch == '`' and not in_dq:
+            in_bt = not in_bt
+        elif ch == '#' and not in_dq and not in_bt:
+            break
+        out.append(ch)
+    return "".join(out)
 
-	handle ${path_prefix}/healthz {
-		reverse_proxy ${listen_addr}
-	}
+def count_braces_delta(line):
+    in_dq = False
+    in_bt = False
+    esc = False
+    delta = 0
+    for ch in strip_comment(line):
+        if esc:
+            esc = False
+            continue
+        if ch == "\\" and in_dq:
+            esc = True
+            continue
+        if ch == '"' and not in_bt:
+            in_dq = not in_dq
+        elif ch == '`' and not in_dq:
+            in_bt = not in_bt
+        elif not in_dq and not in_bt:
+            if ch == "{":
+                delta += 1
+            elif ch == "}":
+                delta -= 1
+    return delta
+
+def normalize_host(tok):
+    t = tok.strip().rstrip(",").strip()
+    if not t or t.startswith("(") or t.startswith("{"):
+        return ""
+    for sch in ("https://", "http://"):
+        if t.lower().startswith(sch):
+            t = t[len(sch):]
+    if "/" in t:
+        t = t.split("/", 1)[0]
+    if ":" in t and not t.startswith("["):
+        t = t.split(":", 1)[0]
+    return t.lower()
+
+def parse_top_site_blocks(text):
+    lines = text.splitlines(keepends=True)
+    blocks = []
+    depth = 0
+    for idx, raw in enumerate(lines):
+        clean = strip_comment(raw).strip()
+        prev_depth = depth
+        delta = count_braces_delta(raw)
+        depth += delta
+        if prev_depth == 0 and clean and "{" in strip_comment(raw):
+            before_brace = strip_comment(raw).split("{", 1)[0].strip()
+            if before_brace and not before_brace.startswith("("):
+                raw_tokens = re.split(r"[\s,]+", before_brace)
+                hosts = [h for h in (normalize_host(t) for t in raw_tokens) if h]
+                if hosts:
+                    blocks.append((idx, hosts, delta == 0))
+    return lines, blocks
+
+def collect_caddy_files(root_file, seen=None):
+    if seen is None:
+        seen = []
+    root_abs = os.path.abspath(root_file)
+    if root_abs in seen or not os.path.isfile(root_abs):
+        return seen
+    seen.append(root_abs)
+    depth = 0
+    for raw in read_text(root_abs).splitlines():
+        clean = strip_comment(raw).strip()
+        prev_depth = depth
+        depth += count_braces_delta(raw)
+        if prev_depth == 0 and clean.startswith("import "):
+            pat = clean[7:].strip().strip('"').strip("'")
+            if not pat:
+                continue
+            if not os.path.isabs(pat):
+                pat = os.path.join(os.path.dirname(root_abs), pat)
+            for m in sorted(glob.glob(pat)):
+                if os.path.isfile(m):
+                    collect_caddy_files(m, seen)
+    return seen
+
+def strip_service_markers(text, service_name):
+    begin_tag = f"# BEGIN space-stream:{service_name}"
+    end_tag = f"# END space-stream:{service_name}"
+    out = []
+    skipping = False
+    changed = False
+    for line in text.splitlines(keepends=True):
+        s = line.strip()
+        if s == begin_tag:
+            skipping = True
+            changed = True
+            continue
+        if skipping:
+            if s == end_tag:
+                skipping = False
+            continue
+        out.append(line)
+    if not changed:
+        return text, False
+    cleaned = "".join(out)
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
+    return cleaned, True
+
+cmd = sys.argv[1]
+
+if cmd == "strip":
+    service_name = sys.argv[2]
+    caddyfile = sys.argv[3]
+    caddy_dir = os.path.dirname(os.path.abspath(caddyfile))
+    for sub in (f"conf.d/{service_name}.caddy", f"snippets/{service_name}.caddy"):
+        p = os.path.join(caddy_dir, sub)
+        if os.path.exists(p):
+            os.remove(p)
+    targets = collect_caddy_files(caddyfile) if os.path.isfile(caddyfile) else []
+    for dsub in ("conf.d/*.caddy", "sites-enabled/*"):
+        for m in glob.glob(os.path.join(caddy_dir, dsub)):
+            am = os.path.abspath(m)
+            if os.path.isfile(am) and am not in targets:
+                targets.append(am)
+    for t in targets:
+        new_txt, changed = strip_service_markers(read_text(t), service_name)
+        if changed:
+            write_text(t, new_txt)
+
+elif cmd == "find":
+    domain = normalize_host(sys.argv[2])
+    caddyfile = sys.argv[3]
+    if os.path.isfile(caddyfile):
+        for fpath in collect_caddy_files(caddyfile):
+            _, blocks = parse_top_site_blocks(read_text(fpath))
+            for _, hosts, _ in blocks:
+                if domain in hosts:
+                    print(fpath)
+                    sys.exit(0)
+
+elif cmd == "ensure_import":
+    caddyfile = sys.argv[2]
+    glob_line = sys.argv[3]
+    txt = read_text(caddyfile) if os.path.isfile(caddyfile) else ""
+    if glob_line not in txt:
+        if txt and not txt.endswith("\n"):
+            txt += "\n"
+        txt += f"\nimport {glob_line}\n" if txt else f"import {glob_line}\n"
+        write_text(caddyfile, txt)
+
+elif cmd == "inject":
+    target_file = sys.argv[2]
+    domain = normalize_host(sys.argv[3])
+    snippet_path = sys.argv[4]
+    service_name = sys.argv[5]
+
+    orig_txt, _ = strip_service_markers(read_text(target_file), service_name)
+    lines, blocks = parse_top_site_blocks(orig_txt)
+    match_idx = None
+    is_single_line = False
+    for b_idx, hosts, single_line in blocks:
+        if domain in hosts:
+            match_idx = b_idx
+            is_single_line = single_line
+            break
+    if match_idx is None:
+        sys.stderr.write(f"Could not find site block for {domain} in {target_file}\n")
+        sys.exit(2)
+
+    line_str = lines[match_idx]
+    indent = "\t"
+    for probe in lines[match_idx + 1: match_idx + 12]:
+        m = re.match(r"^([ \t]+)\S", probe)
+        if m:
+            indent = m.group(1)
+            break
+
+    marker_block = (
+        f"{indent}# BEGIN space-stream:{service_name}\n"
+        f"{indent}import {snippet_path}\n"
+        f"{indent}# END space-stream:{service_name}\n"
+    )
+
+    if is_single_line:
+        l_clean = line_str.rstrip("\r\n")
+        brace_pos = l_clean.find("{")
+        rbrace_pos = l_clean.rfind("}")
+        head_part = l_clean[:brace_pos + 1]
+        inner_part = l_clean[brace_pos + 1:rbrace_pos].strip()
+        tail_part = l_clean[rbrace_pos:]
+        expanded = head_part + "\n" + marker_block
+        if inner_part:
+            expanded += f"{indent}{inner_part}\n"
+        expanded += tail_part + "\n"
+        lines[match_idx] = expanded
+    else:
+        lines.insert(match_idx + 1, marker_block)
+
+    result = "".join(lines)
+    balance = sum(count_braces_delta(ln) for ln in result.splitlines())
+    if balance != 0:
+        sys.stderr.write(f"Refusing to write unbalanced Caddyfile (brace balance {balance})\n")
+        sys.exit(3)
+    write_text(target_file, result)
+PY
 }
-EOF
-  else
-    cat > "${conf_file}" <<EOF
-${domain} {
-	handle /stream/* {
+
+write_caddy_route_body() {
+  local path_prefix="$1" listen_addr="$2" include_fallback="${3:-0}"
+  local p="${path_prefix%/}"
+  cat <<EOF
+	handle ${p}/stream/* {
 		reverse_proxy ${listen_addr} {
 			flush_interval -1
 			transport http {
@@ -1486,7 +2082,7 @@ ${domain} {
 		}
 	}
 
-	handle /api/* {
+	handle ${p}/api/* {
 		reverse_proxy ${listen_addr} {
 			flush_interval -1
 			transport http {
@@ -1496,18 +2092,129 @@ ${domain} {
 		}
 	}
 
-	handle /healthz {
+	handle ${p}/healthz {
 		reverse_proxy ${listen_addr}
 	}
+EOF
+  if [[ "${include_fallback}" -eq 1 && -z "${p}" ]]; then
+    cat <<'EOF'
 
 	handle {
 		respond 404
 	}
-}
 EOF
   fi
+}
 
-  caddy validate --config /etc/caddy/Caddyfile
+configure_caddy_site() {
+  local domain="$1" path_prefix="$2" listen_addr="$3"
+  install_caddy_official
+  mkdir -p /etc/caddy /etc/caddy/conf.d /etc/caddy/snippets
+
+  local caddy_bak_dir
+  caddy_bak_dir="$(mktemp -d)"
+  if [[ -d /etc/caddy ]]; then
+    cp -a /etc/caddy/. "${caddy_bak_dir}/" 2>/dev/null || true
+  fi
+
+  _caddy_rollback() {
+    rm -f "/etc/caddy/conf.d/${SERVICE_NAME}.caddy" "/etc/caddy/snippets/${SERVICE_NAME}.caddy"
+    if [[ -d "${caddy_bak_dir}" ]]; then
+      cp -a "${caddy_bak_dir}/." /etc/caddy/ 2>/dev/null || true
+      rm -rf "${caddy_bak_dir}"
+    fi
+  }
+
+  # Clean any stale/broken config for this service from previous runs first
+  caddy_tool strip "${SERVICE_NAME}" /etc/caddy/Caddyfile
+
+  local existing_file=""
+  existing_file="$(caddy_tool find "${domain}" /etc/caddy/Caddyfile || true)"
+
+  if [[ -n "${existing_file}" ]]; then
+    if [[ -z "${path_prefix}" ]]; then
+      warn "Domain '${domain}' already exists in ${existing_file}."
+      if [[ "${NON_INTERACTIVE}" -eq 0 && -r /dev/tty && -w /dev/tty && -t 1 ]]; then
+        local caddy_conflict_choice=""
+        tui_select "Domain '${domain}' is already configured in Caddy" caddy_conflict_choice \
+          "Mount under a URL path prefix (Recommended)|Adds /space/* routes inside existing ${domain} block" \
+          "Use a different subdomain|Configure a dedicated host (e.g. stream.${domain})" \
+          "Skip automatic Caddy edit|Write snippet only so you can import manually"
+        case "${caddy_conflict_choice}" in
+          1)
+            while true; do
+              prompt_input "Enter URL path prefix (e.g. /space)" "/space" path_prefix
+              path_prefix="/${path_prefix#/}"
+              path_prefix="${path_prefix%/}"
+              if [[ -n "${path_prefix}" && "${path_prefix}" != "/" ]]; then
+                break
+              fi
+              warn "Path prefix cannot be empty when sharing ${domain}."
+            done
+            PATH_PREFIX="${path_prefix}"
+            PUBLIC_BASE_URL="https://${domain}${PATH_PREFIX}"
+            ;;
+          2)
+            while true; do
+              prompt_input "Enter dedicated subdomain (e.g. stream.${domain})" "stream.${domain}" CONFIGURED_DOMAIN
+              CONFIGURED_DOMAIN="${CONFIGURED_DOMAIN#https://}"
+              CONFIGURED_DOMAIN="${CONFIGURED_DOMAIN#http://}"
+              CONFIGURED_DOMAIN="${CONFIGURED_DOMAIN%%/*}"
+              if [[ "${CONFIGURED_DOMAIN}" =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$ && "${CONFIGURED_DOMAIN}" == *.* ]]; then
+                break
+              fi
+              warn "Invalid domain name."
+            done
+            PUBLIC_BASE_URL="https://${CONFIGURED_DOMAIN}${PATH_PREFIX}"
+            check_dns_warning "${CONFIGURED_DOMAIN}"
+            _caddy_rollback
+            configure_caddy_site "${CONFIGURED_DOMAIN}" "${PATH_PREFIX}" "${listen_addr}"
+            return $?
+            ;;
+          *)
+            local snippet_manual="/etc/caddy/snippets/${SERVICE_NAME}.caddy"
+            write_caddy_route_body "${path_prefix}" "${listen_addr}" 0 > "${snippet_manual}"
+            ok "Wrote snippet ${snippet_manual} (add 'import ${snippet_manual}' inside ${domain} in ${existing_file})."
+            rm -rf "${caddy_bak_dir}"
+            return 0
+            ;;
+        esac
+      else
+        local snippet_manual="/etc/caddy/snippets/${SERVICE_NAME}.caddy"
+        write_caddy_route_body "${path_prefix}" "${listen_addr}" 0 > "${snippet_manual}"
+        warn "Existing site block in ${existing_file} untouched. Import ${snippet_manual} inside ${domain}."
+        rm -rf "${caddy_bak_dir}"
+        return 0
+      fi
+    fi
+
+    local snippet_file="/etc/caddy/snippets/${SERVICE_NAME}.caddy"
+    write_caddy_route_body "${path_prefix}" "${listen_addr}" 0 > "${snippet_file}"
+    if ! caddy_tool inject "${existing_file}" "${domain}" "${snippet_file}" "${SERVICE_NAME}"; then
+      err "Failed to inject Space Stream routes into ${existing_file}."
+      _caddy_rollback
+      return 1
+    fi
+    info "Injected ${path_prefix}/* route snippet into existing ${domain} site block (${existing_file})."
+  else
+    caddy_tool ensure_import /etc/caddy/Caddyfile "/etc/caddy/conf.d/*.caddy"
+    local conf_file="/etc/caddy/conf.d/${SERVICE_NAME}.caddy"
+    {
+      echo "${domain} {"
+      write_caddy_route_body "${path_prefix}" "${listen_addr}" 1
+      echo "}"
+    } > "${conf_file}"
+  fi
+
+  local val_out=""
+  if ! val_out="$(caddy validate --config /etc/caddy/Caddyfile 2>&1)"; then
+    err "Caddy validation failed — rolled back cleanly to preserve existing Caddy config:"
+    printf "%s\n" "${val_out}" >&2
+    _caddy_rollback
+    return 1
+  fi
+
+  rm -rf "${caddy_bak_dir}"
   systemctl enable caddy >/dev/null 2>&1 || true
   if systemctl is-active --quiet caddy; then
     systemctl reload caddy
@@ -1515,6 +2222,7 @@ EOF
     systemctl start caddy
   fi
   ok "Caddy configured and reloaded for ${domain}${path_prefix}"
+  return 0
 }
 
 configure_nginx_site() {
@@ -1522,13 +2230,19 @@ configure_nginx_site() {
   local vhost="/etc/nginx/sites-available/${SERVICE_NAME}-${domain}.conf"
   local enabled="/etc/nginx/sites-enabled/${SERVICE_NAME}-${domain}.conf"
 
-  if [[ -f "/etc/nginx/sites-available/${domain}" || -f "/etc/nginx/sites-available/${domain}.conf" ]]; then
+  local stream_loc="/stream/" api_loc="/api/" health_loc="/healthz"
+  if [[ -n "${path_prefix}" ]]; then
+    stream_loc="${path_prefix}/stream/"
+    api_loc="${path_prefix}/api/"
+    health_loc="${path_prefix}/healthz"
+  fi
+
+  if [[ -f "/etc/nginx/sites-available/${domain}" || -f "/etc/nginx/sites-available/${domain}.conf" ]] || grep -Eqs "server_name[^;]*\b${domain//./\\.}\b" /etc/nginx/sites-enabled/* /etc/nginx/conf.d/*.conf 2>/dev/null; then
     warn "An existing Nginx config already matches ${domain}."
     warn "Creating isolated snippet /etc/nginx/snippets/${SERVICE_NAME}.conf instead of altering existing vhost."
     mkdir -p /etc/nginx/snippets
-    local loc_prefix="${path_prefix:-/stream}"
     cat > "/etc/nginx/snippets/${SERVICE_NAME}.conf" <<EOF
-location ^~ ${loc_prefix}/ {
+location ^~ ${stream_loc} {
     proxy_pass http://${listen_addr};
     proxy_http_version 1.1;
     proxy_set_header Host \$host;
@@ -1540,15 +2254,27 @@ location ^~ ${loc_prefix}/ {
     proxy_read_timeout 3600s;
     proxy_send_timeout 3600s;
 }
-EOF
-    warn "Include '/etc/nginx/snippets/${SERVICE_NAME}.conf' inside your ${domain} server block and run 'nginx -t && systemctl reload nginx'."
-    return 0
-  fi
 
-  local stream_loc="/stream/" health_loc="/healthz"
-  if [[ -n "${path_prefix}" ]]; then
-    stream_loc="${path_prefix}/stream/"
-    health_loc="${path_prefix}/healthz"
+location ^~ ${api_loc} {
+    proxy_pass http://${listen_addr};
+    proxy_http_version 1.1;
+    client_max_body_size 0;
+    proxy_set_header Host \$host;
+    proxy_set_header X-Real-IP \$remote_addr;
+    proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto \$scheme;
+    proxy_buffering off;
+    proxy_request_buffering off;
+    proxy_read_timeout 3600s;
+    proxy_send_timeout 3600s;
+}
+
+location = ${health_loc} {
+    proxy_pass http://${listen_addr};
+}
+EOF
+    ok "Include '/etc/nginx/snippets/${SERVICE_NAME}.conf' inside your ${domain} server block and run 'nginx -t && systemctl reload nginx'."
+    return 0
   fi
 
   cat > "${vhost}" <<EOF
@@ -1570,6 +2296,20 @@ server {
         proxy_send_timeout 3600s;
     }
 
+    location ^~ ${api_loc} {
+        proxy_pass http://${listen_addr};
+        proxy_http_version 1.1;
+        client_max_body_size 0;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+        proxy_buffering off;
+        proxy_request_buffering off;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+    }
+
     location = ${health_loc} {
         proxy_pass http://${listen_addr};
     }
@@ -1580,12 +2320,16 @@ server {
 }
 EOF
   ln -sf "${vhost}" "${enabled}"
-  nginx -t
+  if ! nginx -t; then
+    err "Nginx config validation failed — removing ${vhost} safely."
+    rm -f "${enabled}" "${vhost}"
+    return 1
+  fi
   systemctl reload nginx
 
   if ! command -v certbot >/dev/null 2>&1 || ! dpkg -s python3-certbot-nginx >/dev/null 2>&1; then
     run_with_spinner "Installing certbot for Nginx SSL" \
-      bash -c "DEBIAN_FRONTEND=noninteractive apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq certbot python3-certbot-nginx"
+      bash -c "DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=60 update -qq && DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=60 install -y -qq certbot python3-certbot-nginx"
   fi
 
   info "Requesting Let's Encrypt certificate for ${domain}..."
@@ -1600,6 +2344,7 @@ EOF
     warn "Certbot could not issue SSL yet. Ensure DNS A record points to this server and ports 80/443 are open, then run:"
     warn "  sudo certbot --nginx -d ${domain}"
   fi
+  return 0
 }
 
 check_dns_warning() {
@@ -1703,7 +2448,7 @@ run_install_flow() {
       "Direct IP / Local Bind|Expose HTTP listener on IP:port without altering 80/443"
   fi
 
-  if [[ "${PROXY_CHOICE}" == "1" ]]; then
+  while [[ "${PROXY_CHOICE}" == "1" ]]; do
     if [[ -z "${CONFIGURED_DOMAIN}" ]]; then
       while true; do
         prompt_input "Enter your domain (e.g. stream.example.com)" "" CONFIGURED_DOMAIN
@@ -1730,14 +2475,15 @@ run_install_flow() {
 
     check_dns_warning "${CONFIGURED_DOMAIN}"
 
+    local proxy_rc=0
     case "${PROXY_STATUS}" in
       nginx)
         SSL_EMAIL=""
         prompt_input "Email for Let's Encrypt notices (optional)" "" SSL_EMAIL
-        configure_nginx_site "${CONFIGURED_DOMAIN}" "${PATH_PREFIX}" "${EFFECTIVE_LISTEN}" "${SSL_EMAIL}"
+        configure_nginx_site "${CONFIGURED_DOMAIN}" "${PATH_PREFIX}" "${EFFECTIVE_LISTEN}" "${SSL_EMAIL}" || proxy_rc=$?
         ;;
       caddy|fresh)
-        configure_caddy_site "${CONFIGURED_DOMAIN}" "${PATH_PREFIX}" "${EFFECTIVE_LISTEN}"
+        configure_caddy_site "${CONFIGURED_DOMAIN}" "${PATH_PREFIX}" "${EFFECTIVE_LISTEN}" || proxy_rc=$?
         ;;
       occupied_unknown)
         warn "Ports 80/443 are already used by another process. Skipping automatic proxy setup."
@@ -1745,13 +2491,44 @@ run_install_flow() {
         ;;
     esac
 
+    if [[ "${proxy_rc}" -ne 0 ]]; then
+      if [[ "${NON_INTERACTIVE}" -eq 1 ]]; then
+        exit "${proxy_rc}"
+      fi
+      local proxy_fail_choice=""
+      tui_select "Reverse proxy setup failed — how would you like to proceed?" proxy_fail_choice \
+        "Retry with a different domain or path|Re-enter domain / URL prefix and retry SSL setup" \
+        "Switch to Direct IP / Local Bind|Finish setup on HTTP listener without changing Caddy/Nginx" \
+        "Abort installation|Stop installer cleanly here"
+      case "${proxy_fail_choice}" in
+        1)
+          CONFIGURED_DOMAIN=""
+          PATH_PREFIX=""
+          continue
+          ;;
+        2)
+          PROXY_CHOICE="2"
+          CONFIGURED_DOMAIN=""
+          PATH_PREFIX=""
+          PUBLIC_BASE_URL=""
+          break
+          ;;
+        *)
+          exit 1
+          ;;
+      esac
+    fi
+
     if ufw_is_active; then
       info "UFW is active; allowing 80/tcp and 443/tcp..."
       ufw allow 80/tcp >/dev/null
       ufw allow 443/tcp >/dev/null
       ok "UFW rules updated (80/tcp, 443/tcp)"
     fi
-  else
+    break
+  done
+
+  if [[ "${PROXY_CHOICE}" != "1" ]]; then
     local local_port="${EFFECTIVE_LISTEN##*:}"
     if [[ -z "${PUBLIC_BASE_URL}" ]]; then
       local local_ip
@@ -1876,7 +2653,7 @@ EOF
     ok "Installed systemd relay service ${UNIT_PATH}"
 
     info "Checking Origin reachability..."
-    if ! sudo -u "${SYS_USER}" "${BIN_PATH}" -env "${CONFIG_FILE}" relay -check; then
+    if ! (cd "${DATA_DIR}" && sudo -u "${SYS_USER}" "${BIN_PATH}" -env "${CONFIG_FILE}" relay -check); then
       warn "Relay origin check failed. Verify RELAY_ORIGIN_URL is reachable."
     fi
   else
@@ -2032,7 +2809,7 @@ EOF
     ok "Installed systemd service ${UNIT_PATH}"
 
     info "Checking Telegram Bot API & MTProto connectivity..."
-    if ! sudo -u "${SYS_USER}" "${BIN_PATH}" -env "${CONFIG_FILE}" check; then
+    if ! (cd "${DATA_DIR}" && sudo -u "${SYS_USER}" "${BIN_PATH}" -env "${CONFIG_FILE}" check); then
       warn "Connectivity check returned an error. Inspect ${CONFIG_FILE}."
     fi
   fi
@@ -2092,58 +2869,74 @@ EOF
 # -----------------------------------------------------------------------------
 # Interactive TUI Console
 # -----------------------------------------------------------------------------
-run_tui_menu() {
-  tui_banner
-  render_telemetry_card
-  local menu_choice=""
-  tui_select "Select Action" menu_choice \
-    "Install / Configure Origin Server|Telegram MTProto + Manager Bot + Pool + SSL" \
-    "Install / Configure Edge Relay|Iran L1/L2 Caching Relay (no Telegram)" \
-    "Update from GitHub (+ Rollback)|Pull ${REPO_SLUG}, rebuild & healthcheck" \
-    "Toggle Daily Auto-Update Timer|Enable or disable systemd daily auto-update" \
-    "System Health & Telemetry Check|Check units, /healthz endpoints & open ports" \
-    "Uninstall Service|Remove systemd unit, proxy & optionally data" \
-    "Exit|Close Space Control Matrix"
+tui_pause_return() {
+  if [[ "${NON_INTERACTIVE}" -eq 0 && -r /dev/tty && -t 1 ]]; then
+    local _dummy=""
+    printf "\n  %sPress Enter to return to Control Matrix...%s" "${C_MUTED}" "${C_RESET}" >/dev/tty
+    IFS= read -r _dummy </dev/tty || true
+  fi
+}
 
-  case "${menu_choice}" in
-    1)
-      RELAY_MODE=0
-      run_install_flow
-      ;;
-    2)
-      RELAY_MODE=1
-      apply_relay_defaults
-      run_install_flow
-      ;;
-    3)
-      run_update
-      ;;
-    4)
-      if systemctl is-enabled --quiet "${AUTOUPDATE_UNIT}.timer" 2>/dev/null; then
-        disable_auto_update_timer
-      else
-        setup_auto_update_timer
-      fi
-      ;;
-    5)
-      run_health_dashboard
-      ;;
-    6)
-      local role_u=""
-      tui_select "Which service do you want to uninstall?" role_u \
-        "Origin Service (space-stream-bot)|Remove main Telegram origin unit & proxy" \
-        "Edge Relay Service (space-stream-relay)|Remove Iran edge caching relay unit & proxy" \
-        "Cancel|Return without uninstalling"
-      case "${role_u}" in
-        1) RELAY_MODE=0; run_uninstall ;;
-        2) RELAY_MODE=1; apply_relay_defaults; run_uninstall ;;
-        *) info "Cancelled." ;;
-      esac
-      ;;
-    *)
-      info "Exiting Space Control Matrix."
-      ;;
-  esac
+run_tui_menu() {
+  while true; do
+    tui_banner
+    render_telemetry_card
+    local menu_choice=""
+    tui_select "Select Action" menu_choice \
+      "Install / Configure Origin Server|Telegram MTProto + Manager Bot + Pool + SSL" \
+      "Install / Configure Edge Relay|Iran L1/L2 Caching Relay (no Telegram)" \
+      "Update from GitHub (+ Rollback)|Pull ${REPO_SLUG}, rebuild & healthcheck" \
+      "Toggle Daily Auto-Update Timer|Enable or disable systemd daily auto-update" \
+      "System Health & Telemetry Check|Check units, /healthz endpoints & open ports" \
+      "Uninstall Service|Remove systemd unit, proxy & optionally data" \
+      "Exit|Close Space Control Matrix"
+
+    case "${menu_choice}" in
+      1)
+        RELAY_MODE=0
+        run_install_flow
+        break
+        ;;
+      2)
+        RELAY_MODE=1
+        apply_relay_defaults
+        run_install_flow
+        break
+        ;;
+      3)
+        run_update
+        tui_pause_return
+        ;;
+      4)
+        if systemctl is-enabled --quiet "${AUTOUPDATE_UNIT}.timer" 2>/dev/null; then
+          disable_auto_update_timer
+        else
+          setup_auto_update_timer
+        fi
+        tui_pause_return
+        ;;
+      5)
+        run_health_dashboard
+        tui_pause_return
+        ;;
+      6)
+        local role_u=""
+        tui_select "Which service do you want to uninstall?" role_u \
+          "Origin Service (space-stream-bot)|Remove main Telegram origin unit & proxy" \
+          "Edge Relay Service (space-stream-relay)|Remove Iran edge caching relay unit & proxy" \
+          "Cancel|Return without uninstalling"
+        case "${role_u}" in
+          1) RELAY_MODE=0; run_uninstall; tui_pause_return ;;
+          2) RELAY_MODE=1; apply_relay_defaults; run_uninstall; tui_pause_return ;;
+          *) info "Cancelled." ;;
+        esac
+        ;;
+      *)
+        info "Exiting Space Control Matrix."
+        break
+        ;;
+    esac
+  done
 }
 
 # -----------------------------------------------------------------------------
@@ -2158,6 +2951,8 @@ if [[ "${DRY_RUN}" -eq 1 ]]; then
   run_dry_run
   exit 0
 fi
+
+ensure_root_privileges
 
 if [[ "${UNINSTALL}" -eq 1 ]]; then
   run_uninstall
@@ -2182,12 +2977,6 @@ fi
 if [[ "${UPDATE_MODE}" -eq 1 ]]; then
   run_update
   exit 0
-fi
-
-if [[ "${EUID}" -ne 0 ]]; then
-  err "Please run as root: sudo bash $0"
-  err "Tip: inspect safely without root using --dry-run or --tui-preview"
-  exit 1
 fi
 
 if [[ "${NON_INTERACTIVE}" -eq 0 && "${SET_DIRECT_INSTALL}" -eq 0 ]]; then
