@@ -501,7 +501,7 @@ func (m *Manager) handleCallback(ctx context.Context, cb *CallbackQuery) {
 	t := getTexts(lang)
 
 	if !m.isAllowedUser(ctx, &cb.From) {
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.unauthorized, true)
+		m.answerCallback(ctx, cb.ID, t.unauthorized, true)
 		return
 	}
 
@@ -513,41 +513,41 @@ func (m *Manager) handleCallback(ctx context.Context, cb *CallbackQuery) {
 	switch {
 	case data == "menu:home":
 		m.clearSession(userID)
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.editMainMenu(ctx, chatID, msgID, lang)
 
 	case data == "menu:help":
 		m.clearSession(userID)
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.editHTML(ctx, chatID, msgID, t.helpBody, backMenuMarkup(t, "menu:home"))
 
 	case data == "menu:bots":
 		m.clearSession(userID)
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.sendBotsMenu(ctx, chatID, msgID, lang)
 
 	case data == "menu:cache":
 		m.clearSession(userID)
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.sendCacheMenu(ctx, chatID, msgID, lang)
 
 	case data == "menu:settings":
 		m.clearSession(userID)
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.sendSettings(ctx, chatID, msgID, lang)
 
 	case data == "menu:relays":
 		m.clearSession(userID)
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.sendRelaysMenu(ctx, chatID, msgID, lang)
 
 	case data == "relays:add":
 		m.setSession(userID, userSession{mode: modeAwaitAddRelay})
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.editHTML(ctx, chatID, msgID, t.relaysPrompt, cancelKeyboard(t))
 
 	case data == "relays:check":
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.sendRelaysCheck(ctx, chatID, msgID, lang)
 
 	case data == "relays:togglemode":
@@ -559,21 +559,21 @@ func (m *Manager) handleCallback(ctx context.Context, cb *CallbackQuery) {
 			label = t.relaysModeSingle
 		}
 		if err := m.store.SetRelayMode(ctx, nextMode); err != nil {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.internalError, true)
+			m.answerCallback(ctx, cb.ID, t.internalError, true)
 			return
 		}
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, fmt.Sprintf(stripHTML(t.relaysModeUpdated), label), false)
+		m.answerCallback(ctx, cb.ID, fmt.Sprintf(stripHTML(t.relaysModeUpdated), label), false)
 		m.sendRelaysMenu(ctx, chatID, msgID, lang)
 
 	case strings.HasPrefix(data, "relays:use:"):
 		id, err := strconv.ParseInt(strings.TrimPrefix(data, "relays:use:"), 10, 64)
 		if err != nil {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.relaysNotFound, true)
+			m.answerCallback(ctx, cb.ID, t.relaysNotFound, true)
 			return
 		}
 		relays, err := m.store.ListRelays(ctx)
 		if err != nil {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.internalError, true)
+			m.answerCallback(ctx, cb.ID, t.internalError, true)
 			return
 		}
 		var target *store.RelayNode
@@ -584,26 +584,26 @@ func (m *Manager) handleCallback(ctx context.Context, cb *CallbackQuery) {
 			}
 		}
 		if target == nil {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.relaysNotFound, true)
+			m.answerCallback(ctx, cb.ID, t.relaysNotFound, true)
 			return
 		}
 		if err := m.store.SetPublicBaseURL(ctx, target.BaseURL); err != nil {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.internalError, true)
+			m.answerCallback(ctx, cb.ID, t.internalError, true)
 			return
 		}
 		_ = m.store.SetRelayMode(ctx, store.RelayModeSingle)
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, fmt.Sprintf(t.relaysUseDone, target.Name), false)
+		m.answerCallback(ctx, cb.ID, fmt.Sprintf(t.relaysUseDone, target.Name), false)
 		m.sendRelaysMenu(ctx, chatID, msgID, lang)
 
 	case strings.HasPrefix(data, "relays:toggle:"):
 		id, err := strconv.ParseInt(strings.TrimPrefix(data, "relays:toggle:"), 10, 64)
 		if err != nil {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.relaysNotFound, true)
+			m.answerCallback(ctx, cb.ID, t.relaysNotFound, true)
 			return
 		}
 		relays, err := m.store.ListRelays(ctx)
 		if err != nil {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.internalError, true)
+			m.answerCallback(ctx, cb.ID, t.internalError, true)
 			return
 		}
 		found := false
@@ -615,116 +615,116 @@ func (m *Manager) handleCallback(ctx context.Context, cb *CallbackQuery) {
 			}
 		}
 		if !found {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.relaysNotFound, true)
+			m.answerCallback(ctx, cb.ID, t.relaysNotFound, true)
 			return
 		}
 		if err != nil {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.internalError, true)
+			m.answerCallback(ctx, cb.ID, t.internalError, true)
 			return
 		}
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.sendRelaysMenu(ctx, chatID, msgID, lang)
 
 	case strings.HasPrefix(data, "relays:del:"):
 		id, err := strconv.ParseInt(strings.TrimPrefix(data, "relays:del:"), 10, 64)
 		if err != nil {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.relaysNotFound, true)
+			m.answerCallback(ctx, cb.ID, t.relaysNotFound, true)
 			return
 		}
 		removed, err := m.store.RemoveRelay(ctx, id)
 		if err != nil {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.internalError, true)
+			m.answerCallback(ctx, cb.ID, t.internalError, true)
 			return
 		}
 		if !removed {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.relaysNotFound, true)
+			m.answerCallback(ctx, cb.ID, t.relaysNotFound, true)
 			return
 		}
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.relaysRemoved, false)
+		m.answerCallback(ctx, cb.ID, t.relaysRemoved, false)
 		m.sendRelaysMenu(ctx, chatID, msgID, lang)
 
 	case data == "menu:status":
 		m.clearSession(userID)
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.sendStatus(ctx, chatID, msgID, lang)
 
 	case data == "menu:lang":
 		m.clearSession(userID)
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.editHTML(ctx, chatID, msgID, t.langPrompt, langKeyboard(t))
 
 	case data == "lang:fa" || data == "lang:en":
 		newLang := strings.TrimPrefix(data, "lang:")
 		if err := m.store.SetLanguage(ctx, newLang); err != nil {
 			m.log.Error("save language failed", "err", err)
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.internalError, true)
+			m.answerCallback(ctx, cb.ID, t.internalError, true)
 			return
 		}
 		nt := getTexts(newLang)
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.editHTML(ctx, chatID, msgID, nt.langUpdated, m.mainMenuMarkup(ctx, nt))
 
 	case data == "menu:channel":
 		m.setSession(userID, userSession{mode: modeAwaitChannel})
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.editHTML(ctx, chatID, msgID, t.channelPrompt, cancelKeyboard(t))
 
 	case data == "menu:domain":
 		m.clearSession(userID)
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.sendDomainMenu(ctx, chatID, msgID, lang)
 
 	case data == "domain:set":
 		m.setSession(userID, userSession{mode: modeAwaitPublicURL})
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.editHTML(ctx, chatID, msgID, t.domainPrompt, cancelKeyboard(t))
 
 	case data == "domain:reset":
 		m.clearSession(userID)
 		if err := m.store.SetPublicBaseURL(ctx, ""); err != nil {
 			m.log.Error("reset public base URL failed", "err", err)
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.internalError, true)
+			m.answerCallback(ctx, cb.ID, t.internalError, true)
 			return
 		}
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.domainResetDone, false)
+		m.answerCallback(ctx, cb.ID, t.domainResetDone, false)
 		m.sendDomainMenu(ctx, chatID, msgID, lang)
 
 	case data == "menu:edge":
 		m.clearSession(userID)
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.sendEdgeMenu(ctx, chatID, msgID, lang)
 
 	case strings.HasPrefix(data, "edge:set:"):
 		sec, err := strconv.Atoi(strings.TrimPrefix(data, "edge:set:"))
 		if err != nil || sec < 0 || sec > 86400 {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.internalError, true)
+			m.answerCallback(ctx, cb.ID, t.internalError, true)
 			return
 		}
 		if err := m.store.SetEdgeCacheSeconds(ctx, sec); err != nil {
 			m.log.Error("save edge cache failed", "err", err)
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.internalError, true)
+			m.answerCallback(ctx, cb.ID, t.internalError, true)
 			return
 		}
 		if m.gateway != nil {
 			m.gateway.SetEdgeCacheSeconds(sec)
 		}
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, fmt.Sprintf(stripHTML(t.edgeUpdated), formatDurationLabel(lang, sec)), false)
+		m.answerCallback(ctx, cb.ID, fmt.Sprintf(stripHTML(t.edgeUpdated), formatDurationLabel(lang, sec)), false)
 		m.sendEdgeMenu(ctx, chatID, msgID, lang)
 
 	case data == "menu:limit":
 		m.clearSession(userID)
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.sendLimitMenu(ctx, chatID, msgID, lang)
 
 	case data == "limit:custom":
 		m.setSession(userID, userSession{mode: modeAwaitStreamLimit})
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.editHTML(ctx, chatID, msgID, t.limitPrompt, cancelKeyboard(t))
 
 	case strings.HasPrefix(data, "limit:set:"):
 		limit, err := strconv.Atoi(strings.TrimPrefix(data, "limit:set:"))
 		if err != nil || limit < 0 {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.limitInvalid, true)
+			m.answerCallback(ctx, cb.ID, t.limitInvalid, true)
 			return
 		}
 		if !m.applyStreamLimit(ctx, cb.ID, chatID, msgID, lang, limit) {
@@ -734,123 +734,123 @@ func (m *Manager) handleCallback(ctx context.Context, cb *CallbackQuery) {
 
 	case data == "menu:admins":
 		m.clearSession(userID)
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.sendAdminsMenu(ctx, chatID, msgID, lang)
 
 	case data == "admins:add":
 		m.setSession(userID, userSession{mode: modeAwaitAddAdmin})
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.editHTML(ctx, chatID, msgID, t.adminsPrompt, cancelKeyboard(t))
 
 	case strings.HasPrefix(data, "admins:del:"):
 		idStr := strings.TrimPrefix(data, "admins:del:")
 		targetID, err := strconv.ParseInt(idStr, 10, 64)
 		if err != nil || targetID <= 0 {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.adminsInvalidID, true)
+			m.answerCallback(ctx, cb.ID, t.adminsInvalidID, true)
 			return
 		}
 		if m.allowed[targetID] {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.adminsCannotDelOwn, true)
+			m.answerCallback(ctx, cb.ID, t.adminsCannotDelOwn, true)
 			return
 		}
 		removed, err := m.store.RemoveAllowedUser(ctx, targetID)
 		if err != nil {
 			m.log.Error("remove allowed user failed", "err", err)
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.internalError, true)
+			m.answerCallback(ctx, cb.ID, t.internalError, true)
 			return
 		}
 		if !removed {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.adminsNotFound, true)
+			m.answerCallback(ctx, cb.ID, t.adminsNotFound, true)
 		} else {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, fmt.Sprintf(t.adminsRemoved, targetID), false)
+			m.answerCallback(ctx, cb.ID, fmt.Sprintf(t.adminsRemoved, targetID), false)
 		}
 		m.sendAdminsMenu(ctx, chatID, msgID, lang)
 
 	case data == "bots:add":
 		m.setSession(userID, userSession{mode: modeAwaitAddBot})
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.editHTML(ctx, chatID, msgID, t.botsPrompt, cancelKeyboard(t))
 
 	case data == "bots:check":
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.sendBotsCheck(ctx, chatID, msgID, lang)
 
 	case data == "bots:conc":
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.sendBotsConcMenu(ctx, chatID, msgID, lang)
 
 	case strings.HasPrefix(data, "bots:setconc:"):
 		n, err := strconv.Atoi(strings.TrimPrefix(data, "bots:setconc:"))
 		if err != nil || n < 1 || n > 16 {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.internalError, true)
+			m.answerCallback(ctx, cb.ID, t.internalError, true)
 			return
 		}
 		if err := m.inspector.SetConcurrency(n); err != nil {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.internalError, true)
+			m.answerCallback(ctx, cb.ID, t.internalError, true)
 			return
 		}
 		if err := m.store.SetBotConcurrency(ctx, n); err != nil {
 			m.log.Error("persist bot concurrency failed", "err", err)
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.internalError, true)
+			m.answerCallback(ctx, cb.ID, t.internalError, true)
 			return
 		}
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, fmt.Sprintf(stripHTML(t.botsConcUpdated), n), false)
+		m.answerCallback(ctx, cb.ID, fmt.Sprintf(stripHTML(t.botsConcUpdated), n), false)
 		m.sendBotsConcMenu(ctx, chatID, msgID, lang)
 
 	case data == "bots:delmenu":
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.sendBotsDeleteMenu(ctx, chatID, msgID, lang)
 
 	case strings.HasPrefix(data, "bots:askdel:"):
 		botID, err := strconv.ParseInt(strings.TrimPrefix(data, "bots:askdel:"), 10, 64)
 		if err != nil || botID <= 0 {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.botsNotFound, true)
+			m.answerCallback(ctx, cb.ID, t.botsNotFound, true)
 			return
 		}
 		label := m.botDisplayLabel(botID)
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.editHTML(ctx, chatID, msgID, fmt.Sprintf(t.botsDelConfirm, html.EscapeString(label)), confirmKeyboard(t, fmt.Sprintf("bots:del:%d", botID), "bots:delmenu"))
 
 	case strings.HasPrefix(data, "bots:del:"):
 		botID, err := strconv.ParseInt(strings.TrimPrefix(data, "bots:del:"), 10, 64)
 		if err != nil || botID <= 0 {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.botsNotFound, true)
+			m.answerCallback(ctx, cb.ID, t.botsNotFound, true)
 			return
 		}
 		if err := m.inspector.RemoveBot(botID); err != nil {
 			switch {
 			case errors.Is(err, tgpool.ErrBotProtected):
-				_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.botsProtected, true)
+				m.answerCallback(ctx, cb.ID, t.botsProtected, true)
 			case errors.Is(err, tgpool.ErrBotNotFound):
-				_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.botsNotFound, true)
+				m.answerCallback(ctx, cb.ID, t.botsNotFound, true)
 			default:
-				_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.internalError, true)
+				m.answerCallback(ctx, cb.ID, t.internalError, true)
 			}
 			return
 		}
 		if _, err := m.store.RemoveStreamBot(ctx, botID); err != nil {
 			m.log.Error("remove stream bot from sqlite failed", "bot", botID, "err", err)
 		}
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, fmt.Sprintf(stripHTML(t.botsDeleted), botID), false)
+		m.answerCallback(ctx, cb.ID, fmt.Sprintf(stripHTML(t.botsDeleted), botID), false)
 		m.sendBotsMenu(ctx, chatID, msgID, lang)
 
 	case data == "cache:diskmenu":
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.sendCacheDiskMenu(ctx, chatID, msgID, lang)
 
 	case data == "cache:diskcustom":
 		if m.cache == nil {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.statusCacheOff, true)
+			m.answerCallback(ctx, cb.ID, t.statusCacheOff, true)
 			return
 		}
 		m.setSession(userID, userSession{mode: modeAwaitCacheDisk})
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.editHTML(ctx, chatID, msgID, t.cacheDiskPrompt, cancelKeyboard(t))
 
 	case strings.HasPrefix(data, "cache:setdisk:"):
 		mb, err := strconv.ParseInt(strings.TrimPrefix(data, "cache:setdisk:"), 10, 64)
 		if err != nil || mb < 0 {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.cacheSizeInvalid, true)
+			m.answerCallback(ctx, cb.ID, t.cacheSizeInvalid, true)
 			return
 		}
 		if !m.applyDiskCacheBytes(ctx, cb.ID, chatID, msgID, lang, mb<<20) {
@@ -859,22 +859,22 @@ func (m *Manager) handleCallback(ctx context.Context, cb *CallbackQuery) {
 		m.sendCacheDiskMenu(ctx, chatID, msgID, lang)
 
 	case data == "cache:rammenu":
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.sendCacheRAMMenu(ctx, chatID, msgID, lang)
 
 	case data == "cache:ramcustom":
 		if m.cache == nil {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.statusCacheOff, true)
+			m.answerCallback(ctx, cb.ID, t.statusCacheOff, true)
 			return
 		}
 		m.setSession(userID, userSession{mode: modeAwaitCacheRAM})
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.editHTML(ctx, chatID, msgID, t.cacheRAMPrompt, cancelKeyboard(t))
 
 	case strings.HasPrefix(data, "cache:setram:"):
 		mb, err := strconv.ParseInt(strings.TrimPrefix(data, "cache:setram:"), 10, 64)
 		if err != nil || mb < 0 {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.cacheSizeInvalid, true)
+			m.answerCallback(ctx, cb.ID, t.cacheSizeInvalid, true)
 			return
 		}
 		if !m.applyRAMCacheBytes(ctx, cb.ID, chatID, msgID, lang, mb<<20) {
@@ -883,49 +883,49 @@ func (m *Manager) handleCallback(ctx context.Context, cb *CallbackQuery) {
 		m.sendCacheRAMMenu(ctx, chatID, msgID, lang)
 
 	case data == "cache:ramenu":
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.sendCacheReadaheadMenu(ctx, chatID, msgID, lang)
 
 	case strings.HasPrefix(data, "cache:setra:"):
 		n, err := strconv.Atoi(strings.TrimPrefix(data, "cache:setra:"))
 		if err != nil || n < 0 || n > 32 {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.internalError, true)
+			m.answerCallback(ctx, cb.ID, t.internalError, true)
 			return
 		}
 		if err := m.store.SetReadaheadBlocks(ctx, n); err != nil {
 			m.log.Error("save readahead blocks failed", "err", err)
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.internalError, true)
+			m.answerCallback(ctx, cb.ID, t.internalError, true)
 			return
 		}
 		if m.gateway != nil {
 			m.gateway.SetReadahead(n)
 		}
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, fmt.Sprintf(stripHTML(t.cacheReadaheadUpdated), n), false)
+		m.answerCallback(ctx, cb.ID, fmt.Sprintf(stripHTML(t.cacheReadaheadUpdated), n), false)
 		m.sendCacheReadaheadMenu(ctx, chatID, msgID, lang)
 
 	case data == "cache:askclear":
 		if m.cache == nil {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.statusCacheOff, true)
+			m.answerCallback(ctx, cb.ID, t.statusCacheOff, true)
 			return
 		}
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.editHTML(ctx, chatID, msgID, t.cacheClearConfirm, confirmKeyboard(t, "cache:clear", "menu:cache"))
 
 	case data == "cache:clear":
 		if m.cache == nil {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.statusCacheOff, true)
+			m.answerCallback(ctx, cb.ID, t.statusCacheOff, true)
 			return
 		}
 		if err := m.cache.Clear(); err != nil {
 			m.log.Error("clear cache failed", "err", err)
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.internalError, true)
+			m.answerCallback(ctx, cb.ID, t.internalError, true)
 			return
 		}
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.cacheCleared, false)
+		m.answerCallback(ctx, cb.ID, t.cacheCleared, false)
 		m.sendCacheMenu(ctx, chatID, msgID, lang)
 
 	case data == "menu:newlink":
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		if _, ok := m.currentChannel(ctx); !ok {
 			m.editHTML(ctx, chatID, msgID, t.linkPromptNoChannel, m.mainMenuMarkup(ctx, t))
 			return
@@ -935,7 +935,7 @@ func (m *Manager) handleCallback(ctx context.Context, cb *CallbackQuery) {
 
 	case data == "action:cancel":
 		m.clearSession(userID)
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.editHTML(ctx, chatID, msgID, t.cancelled, backMenuMarkup(t, "menu:home"))
 
 	case strings.HasPrefix(data, "links:page:"):
@@ -944,30 +944,30 @@ func (m *Manager) handleCallback(ctx context.Context, cb *CallbackQuery) {
 		if page < 0 {
 			page = 0
 		}
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.sendActiveLinks(ctx, chatID, msgID, lang, page)
 
 	case data == "revall:ask":
 		stats, err := m.store.LinkStats(ctx, m.now().UTC())
 		if err != nil {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.internalError, true)
+			m.answerCallback(ctx, cb.ID, t.internalError, true)
 			return
 		}
 		if stats.Active == 0 {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.activeLinksEmpty, true)
+			m.answerCallback(ctx, cb.ID, t.activeLinksEmpty, true)
 			return
 		}
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.editHTML(ctx, chatID, msgID, fmt.Sprintf(t.revokeAllConfirmText, stats.Active), confirmKeyboard(t, "revall:confirm", "links:page:0"))
 
 	case data == "revall:confirm":
 		n, err := m.store.RevokeAllActiveLinks(ctx, m.now().UTC())
 		if err != nil {
 			m.log.Error("revoke all failed", "err", err)
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.internalError, true)
+			m.answerCallback(ctx, cb.ID, t.internalError, true)
 			return
 		}
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, fmt.Sprintf(t.revokeAllDone, n), false)
+		m.answerCallback(ctx, cb.ID, fmt.Sprintf(t.revokeAllDone, n), false)
 		m.editHTML(ctx, chatID, msgID, fmt.Sprintf(t.revokeAllDone, n), m.mainMenuMarkup(ctx, t))
 
 	case strings.HasPrefix(data, "exp:"):
@@ -980,7 +980,7 @@ func (m *Manager) handleCallback(ctx context.Context, cb *CallbackQuery) {
 		m.handleAPICallback(ctx, cb, chatID, msgID, userID, lang, data)
 
 	default:
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 	}
 }
 
@@ -1295,7 +1295,7 @@ func (m *Manager) applyDiskCacheBytes(ctx context.Context, cbID string, chatID i
 		return false
 	}
 	if cbID != "" {
-		_ = m.api.AnswerCallbackQuery(ctx, cbID, fmt.Sprintf(stripHTML(t.cacheDiskUpdated), formatCapLabel(t, sizeBytes)), false)
+		m.answerCallback(ctx, cbID, fmt.Sprintf(stripHTML(t.cacheDiskUpdated), formatCapLabel(t, sizeBytes)), false)
 	}
 	return true
 }
@@ -1321,7 +1321,7 @@ func (m *Manager) applyRAMCacheBytes(ctx context.Context, cbID string, chatID in
 		return false
 	}
 	if cbID != "" {
-		_ = m.api.AnswerCallbackQuery(ctx, cbID, fmt.Sprintf(stripHTML(t.cacheRAMUpdated), formatCapLabel(t, sizeBytes)), false)
+		m.answerCallback(ctx, cbID, fmt.Sprintf(stripHTML(t.cacheRAMUpdated), formatCapLabel(t, sizeBytes)), false)
 	}
 	return true
 }
@@ -1337,14 +1337,14 @@ func (m *Manager) applyStreamLimit(ctx context.Context, cbID string, chatID int6
 		m.gateway.SetMaxActiveStreams(limit)
 	}
 	if cbID != "" {
-		_ = m.api.AnswerCallbackQuery(ctx, cbID, fmt.Sprintf(stripHTML(t.limitUpdated), formatLimitLabel(t, limit)), false)
+		m.answerCallback(ctx, cbID, fmt.Sprintf(stripHTML(t.limitUpdated), formatLimitLabel(t, limit)), false)
 	}
 	return true
 }
 
 func (m *Manager) reportActionError(ctx context.Context, cbID string, chatID int64, htmlMsg string, withCancel bool) {
 	if cbID != "" {
-		_ = m.api.AnswerCallbackQuery(ctx, cbID, stripHTML(htmlMsg), true)
+		m.answerCallback(ctx, cbID, stripHTML(htmlMsg), true)
 		return
 	}
 	var kb *InlineKeyboardMarkup
@@ -1359,20 +1359,20 @@ func (m *Manager) handleExpiryCallback(ctx context.Context, cb *CallbackQuery, c
 	t := getTexts(lang)
 	nonce, choice, ok := strings.Cut(payload, ":")
 	if !ok {
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.pendingExpired, true)
+		m.answerCallback(ctx, cb.ID, t.pendingExpired, true)
 		return
 	}
 	if choice == "cancel" {
 		m.deletePending(nonce)
 		m.clearSession(userID)
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.editHTML(ctx, chatID, msgID, t.cancelled, backMenuMarkup(t, "menu:home"))
 		return
 	}
 
 	sel, ok := m.getPending(nonce, userID)
 	if !ok {
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.pendingExpired, true)
+		m.answerCallback(ctx, cb.ID, t.pendingExpired, true)
 		return
 	}
 
@@ -1380,7 +1380,7 @@ func (m *Manager) handleExpiryCallback(ctx context.Context, cb *CallbackQuery, c
 	case "custom":
 		m.deletePending(nonce)
 		m.setSession(userID, userSession{mode: modeAwaitCustomDuration, file: sel.file})
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.editHTML(ctx, chatID, msgID, t.customDurationPrompt, cancelKeyboard(t))
 		return
 	case "1h", "2h", "never":
@@ -1402,13 +1402,13 @@ func (m *Manager) handleExpiryCallback(ctx context.Context, cb *CallbackQuery, c
 		})
 		if err != nil {
 			m.log.Error("create link failed", "err", err)
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.internalError, true)
+			m.answerCallback(ctx, cb.ID, t.internalError, true)
 			return
 		}
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.editHTML(ctx, chatID, msgID, renderIssuedLinkText(lang, link, m.pickStreamBaseURL(ctx)), issuedLinkKeyboard(t, link.ID))
 	default:
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.pendingExpired, true)
+		m.answerCallback(ctx, cb.ID, t.pendingExpired, true)
 	}
 }
 
@@ -1449,18 +1449,18 @@ func (m *Manager) handleRevokeCallback(ctx context.Context, cb *CallbackQuery, c
 	revoked, err := m.store.RevokeLink(ctx, linkID, m.now().UTC())
 	if err != nil {
 		m.log.Error("revoke link failed", "err", err)
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.internalError, true)
+		m.answerCallback(ctx, cb.ID, t.internalError, true)
 		return
 	}
 	if !revoked {
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.linkAlreadyRevoked, true)
+		m.answerCallback(ctx, cb.ID, t.linkAlreadyRevoked, true)
 		if fromList {
 			page, _ := strconv.Atoi(listSuffix)
 			m.sendActiveLinks(ctx, chatID, msgID, lang, page)
 		}
 		return
 	}
-	_ = m.api.AnswerCallbackQuery(ctx, cb.ID, t.linkRevokedDone, false)
+	m.answerCallback(ctx, cb.ID, t.linkRevokedDone, false)
 	if fromList {
 		page, _ := strconv.Atoi(listSuffix)
 		m.sendActiveLinks(ctx, chatID, msgID, lang, page)
@@ -1526,11 +1526,11 @@ func (m *Manager) sendActiveLinks(ctx context.Context, chatID int64, editMsgID i
 			))
 		}
 		label := fmt.Sprintf("%s #%d (%s)", t.btnRevoke, idx, truncateLabel(l.FileName, 20))
-		rows = append(rows, []InlineKeyboardButton{
+		rows = append(rows, []InlineKeyboardButton{{
 			Text:              label,
 			CallbackData:      fmt.Sprintf("rev:%s:p%d", l.ID, page),
 			IconCustomEmojiID: emojiTrash,
-		})
+		}})
 	}
 
 	var nav []InlineKeyboardButton
@@ -2660,6 +2660,13 @@ func stripHTML(s string) string {
 		}
 	}
 	return strings.TrimSpace(b.String())
+}
+
+func (m *Manager) answerCallback(ctx context.Context, cbID, text string, alert bool) {
+	if text != "" {
+		text = stripHTML(text)
+	}
+	_ = m.api.AnswerCallbackQuery(ctx, cbID, text, alert)
 }
 
 func (m *Manager) deliverHTML(ctx context.Context, chatID int64, editMsgID int, text string, kb *InlineKeyboardMarkup) {

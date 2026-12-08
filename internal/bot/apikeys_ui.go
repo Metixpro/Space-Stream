@@ -36,12 +36,12 @@ func (m *Manager) handleAPICallback(ctx context.Context, cb *CallbackQuery, chat
 	switch {
 	case data == "menu:api":
 		m.clearSession(userID)
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.sendAPIMenu(ctx, chatID, msgID, lang)
 
 	case data == "api:create":
 		m.setSession(userID, userSession{mode: modeAwaitAPIKeyName})
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.editHTML(ctx, chatID, msgID, t.apiCreatePrompt, cancelAPIKeyboard(t))
 
 	case strings.HasPrefix(data, "api:list:"):
@@ -49,46 +49,46 @@ func (m *Manager) handleAPICallback(ctx context.Context, cb *CallbackQuery, chat
 		if page < 0 {
 			page = 0
 		}
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.sendAPIKeysList(ctx, chatID, msgID, lang, page)
 
 	case data == "api:endpoint":
 		m.clearSession(userID)
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.sendAPIEndpointMenu(ctx, chatID, msgID, lang)
 
 	case data == "api:seturl":
 		m.setSession(userID, userSession{mode: modeAwaitAPIBaseURL})
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.editHTML(ctx, chatID, msgID, t.apiBaseURLPrompt, cancelAPIKeyboard(t))
 
 	case data == "api:reseturl":
 		m.clearSession(userID)
 		if err := m.store.SetAPIBaseURL(ctx, ""); err != nil {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, stripHTML(t.internalError), true)
+			m.answerCallback(ctx, cb.ID, stripHTML(t.internalError), true)
 			return
 		}
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, stripHTML(t.apiEndpointReset), false)
+		m.answerCallback(ctx, cb.ID, stripHTML(t.apiEndpointReset), false)
 		m.sendAPIEndpointMenu(ctx, chatID, msgID, lang)
 
 	case data == "api:setprefix":
 		m.setSession(userID, userSession{mode: modeAwaitAPIPrefix})
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.editHTML(ctx, chatID, msgID, t.apiPrefixPrompt, cancelAPIKeyboard(t))
 
 	case strings.HasPrefix(data, "apikey:view:"):
 		keyID := strings.TrimPrefix(data, "apikey:view:")
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.sendAPIKeyDetail(ctx, chatID, msgID, lang, keyID)
 
 	case strings.HasPrefix(data, "apikey:reveal:"):
 		keyID := strings.TrimPrefix(data, "apikey:reveal:")
 		secret, err := m.store.RevealAPIKeySecret(ctx, keyID)
 		if err != nil {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, stripHTML(t.apiKeyNotFound), true)
+			m.answerCallback(ctx, cb.ID, stripHTML(t.apiKeyNotFound), true)
 			return
 		}
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		kb := backMenuMarkup(t, "apikey:view:"+keyID)
 		var revText string
 		if lang == "en" {
@@ -102,84 +102,84 @@ func (m *Manager) handleAPICallback(ctx context.Context, cb *CallbackQuery, chat
 		keyID := strings.TrimPrefix(data, "apikey:ban:")
 		ok, err := m.store.SetAPIKeyBanned(ctx, keyID, true)
 		if err != nil || !ok {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, stripHTML(t.apiKeyNotFound), true)
+			m.answerCallback(ctx, cb.ID, stripHTML(t.apiKeyNotFound), true)
 			return
 		}
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, stripHTML(t.apiBannedDone), false)
+		m.answerCallback(ctx, cb.ID, stripHTML(t.apiBannedDone), false)
 		m.sendAPIKeyDetail(ctx, chatID, msgID, lang, keyID)
 
 	case strings.HasPrefix(data, "apikey:unban:"):
 		keyID := strings.TrimPrefix(data, "apikey:unban:")
 		ok, err := m.store.SetAPIKeyBanned(ctx, keyID, false)
 		if err != nil || !ok {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, stripHTML(t.apiKeyNotFound), true)
+			m.answerCallback(ctx, cb.ID, stripHTML(t.apiKeyNotFound), true)
 			return
 		}
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, stripHTML(t.apiUnbannedDone), false)
+		m.answerCallback(ctx, cb.ID, stripHTML(t.apiUnbannedDone), false)
 		m.sendAPIKeyDetail(ctx, chatID, msgID, lang, keyID)
 
 	case strings.HasPrefix(data, "apikey:freeze:"):
 		keyID := strings.TrimPrefix(data, "apikey:freeze:")
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.sendAPIKeyFreezeMenu(ctx, chatID, msgID, lang, keyID)
 
 	case strings.HasPrefix(data, "apikey:setfreeze:"):
 		rest := strings.TrimPrefix(data, "apikey:setfreeze:")
 		keyID, durStr, ok := strings.Cut(rest, ":")
 		if !ok {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, stripHTML(t.apiKeyNotFound), true)
+			m.answerCallback(ctx, cb.ID, stripHTML(t.apiKeyNotFound), true)
 			return
 		}
 		if durStr == "custom" {
 			m.setSession(userID, userSession{mode: modeAwaitAPIFreezeCustom, apiKeyID: keyID})
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+			m.answerCallback(ctx, cb.ID, "", false)
 			m.editHTML(ctx, chatID, msgID, t.apiFreezeCustomPrmpt, cancelAPIKeyboard(t))
 			return
 		}
 		dur, err := ParseCustomDuration(durStr)
 		if err != nil {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, stripHTML(t.customDurationInvalid), true)
+			m.answerCallback(ctx, cb.ID, stripHTML(t.customDurationInvalid), true)
 			return
 		}
 		until := m.now().UTC().Add(dur)
 		updated, err := m.store.SetAPIKeyFrozen(ctx, keyID, &until)
 		if err != nil || !updated {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, stripHTML(t.apiKeyNotFound), true)
+			m.answerCallback(ctx, cb.ID, stripHTML(t.apiKeyNotFound), true)
 			return
 		}
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, fmt.Sprintf(stripHTML(t.apiFrozenDone), until.Format("2006-01-02 15:04 UTC")), false)
+		m.answerCallback(ctx, cb.ID, fmt.Sprintf(stripHTML(t.apiFrozenDone), until.Format("2006-01-02 15:04 UTC")), false)
 		m.sendAPIKeyDetail(ctx, chatID, msgID, lang, keyID)
 
 	case strings.HasPrefix(data, "apikey:unfreeze:"):
 		keyID := strings.TrimPrefix(data, "apikey:unfreeze:")
 		updated, err := m.store.SetAPIKeyFrozen(ctx, keyID, nil)
 		if err != nil || !updated {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, stripHTML(t.apiKeyNotFound), true)
+			m.answerCallback(ctx, cb.ID, stripHTML(t.apiKeyNotFound), true)
 			return
 		}
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, stripHTML(t.apiUnfrozenDone), false)
+		m.answerCallback(ctx, cb.ID, stripHTML(t.apiUnfrozenDone), false)
 		m.sendAPIKeyDetail(ctx, chatID, msgID, lang, keyID)
 
 	case strings.HasPrefix(data, "apikey:limits:"):
 		keyID := strings.TrimPrefix(data, "apikey:limits:")
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.sendAPIKeyLimitsMenu(ctx, chatID, msgID, lang, keyID)
 
 	case strings.HasPrefix(data, "apikey:limwin:"):
 		rest := strings.TrimPrefix(data, "apikey:limwin:")
 		keyID, win, ok := strings.Cut(rest, ":")
 		if !ok {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, stripHTML(t.apiKeyNotFound), true)
+			m.answerCallback(ctx, cb.ID, stripHTML(t.apiKeyNotFound), true)
 			return
 		}
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.sendAPIKeyWindowLimitsMenu(ctx, chatID, msgID, lang, keyID, win)
 
 	case strings.HasPrefix(data, "apikey:limask:"):
 		rest := strings.TrimPrefix(data, "apikey:limask:")
 		parts := strings.Split(rest, ":")
 		if len(parts) != 3 {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, stripHTML(t.apiKeyNotFound), true)
+			m.answerCallback(ctx, cb.ID, stripHTML(t.apiKeyNotFound), true)
 			return
 		}
 		m.setSession(userID, userSession{
@@ -188,31 +188,31 @@ func (m *Manager) handleAPICallback(ctx context.Context, cb *CallbackQuery, chat
 			apiWin:    parts[1],
 			apiMetric: parts[2],
 		})
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.editHTML(ctx, chatID, msgID, t.apiLimitValPrompt, cancelAPIKeyboard(t))
 
 	case strings.HasPrefix(data, "apikey:askdel:"):
 		keyID := strings.TrimPrefix(data, "apikey:askdel:")
 		k, err := m.store.GetAPIKey(ctx, keyID)
 		if err != nil {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, stripHTML(t.apiKeyNotFound), true)
+			m.answerCallback(ctx, cb.ID, stripHTML(t.apiKeyNotFound), true)
 			return
 		}
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 		m.editHTML(ctx, chatID, msgID, fmt.Sprintf(t.apiDelConfirm, html.EscapeString(k.Name)), confirmKeyboard(t, "apikey:del:"+keyID, "apikey:view:"+keyID))
 
 	case strings.HasPrefix(data, "apikey:del:"):
 		keyID := strings.TrimPrefix(data, "apikey:del:")
 		deleted, err := m.store.DeleteAPIKey(ctx, keyID)
 		if err != nil || !deleted {
-			_ = m.api.AnswerCallbackQuery(ctx, cb.ID, stripHTML(t.apiKeyNotFound), true)
+			m.answerCallback(ctx, cb.ID, stripHTML(t.apiKeyNotFound), true)
 			return
 		}
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, stripHTML(t.apiDeletedDone), false)
+		m.answerCallback(ctx, cb.ID, stripHTML(t.apiDeletedDone), false)
 		m.sendAPIKeysList(ctx, chatID, msgID, lang, 0)
 
 	default:
-		_ = m.api.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		m.answerCallback(ctx, cb.ID, "", false)
 	}
 }
 

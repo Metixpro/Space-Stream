@@ -1,4 +1,4 @@
-# Space Stream — REST API Reference (`v2.1.0`)
+# Space Stream — REST API Reference (`v2.1.1`)
 
 Complete technical reference for automating video uploads, remote URL ingestion (movies, series episodes, hardsubbed/muxed files), stream link issuance, and quota monitoring without manual admin intervention.
 

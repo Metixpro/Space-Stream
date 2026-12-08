@@ -17,7 +17,7 @@ fi
 # -----------------------------------------------------------------------------
 # Defaults & runtime flags
 # -----------------------------------------------------------------------------
-APP_VERSION="2.1.0"
+APP_VERSION="2.1.1"
 DEFAULT_REPO="Metixpro/Space-Stream"
 DEFAULT_BRANCH="main"
 DEFAULT_REPO_DIR="/opt/space-stream"

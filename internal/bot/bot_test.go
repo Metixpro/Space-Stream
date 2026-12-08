@@ -1169,3 +1169,59 @@ func TestRelaysFleetHealthCheckRoundRobinAndAllPanelsBilingual(t *testing.T) {
 		t.Fatalf("expected 2 relays after deletion, got %d", len(relaysLeft))
 	}
 }
+
+func TestStripHTMLCustomEmoji(t *testing.T) {
+	in := `<tg-emoji emoji-id="5260293700088511294">⛔️</tg-emoji> <b>دسترسی</b> <i>فقط</i> <code>/start</code>`
+	got := stripHTML(in)
+	want := "⛔️ دسترسی فقط /start"
+	if got != want {
+		t.Fatalf("stripHTML(%q) = %q, want %q", in, got, want)
+	}
+
+	ctx := context.Background()
+	st, err := store.Open(filepath.Join(t.TempDir(), "bot.db"))
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer st.Close()
+
+	now := time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC)
+	if _, err := st.CreateLink(ctx, store.CreateLinkParams{
+		File: media.File{
+			ChannelID: 100,
+			MessageID: 5,
+			DocID:     999,
+			Size:      1024,
+			FileName:  "movie.mkv",
+			MIME:      "video/x-matroska",
+		},
+		ExpiryType: store.ExpiryNever,
+		CreatedBy:  1,
+		Now:        now,
+	}); err != nil {
+		t.Fatalf("create link: %v", err)
+	}
+
+	api := &recordedAPI{}
+	mgr := NewManager(api, st, &fakeInspector{}, Options{
+		AllowedUserIDs:  []int64{1},
+		PublicBaseURL:   "https://stream.example.com",
+		DefaultLanguage: "fa",
+		Now:             func() time.Time { return now },
+	})
+
+	mgr.answerCallback(ctx, "cb1", catalogTexts["fa"].unauthorized, true)
+	if len(api.answers) != 1 || strings.Contains(api.answers[0], "<") || !strings.Contains(api.answers[0], "⛔️") {
+		t.Fatalf("expected stripped fallback toast, got %+v", api.answers)
+	}
+
+	mgr.sendActiveLinks(ctx, 1, 0, "fa", 0)
+	sent := api.lastSent()
+	if sent.ReplyMarkup == nil || len(sent.ReplyMarkup.InlineKeyboard) == 0 {
+		t.Fatalf("expected inline keyboard from sendActiveLinks")
+	}
+	firstBtn := sent.ReplyMarkup.InlineKeyboard[0][0]
+	if firstBtn.IconCustomEmojiID != emojiTrash {
+		t.Fatalf("expected IconCustomEmojiID=%q, got %q", emojiTrash, firstBtn.IconCustomEmojiID)
+	}
+}

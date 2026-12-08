@@ -4,13 +4,13 @@
 
 <br><br>
 
-<a href="https://github.com/Metixpro/Space-Stream/releases/tag/v2.1.0">
-  <img src="https://img.shields.io/badge/Release-v2.1.0-000000?style=for-the-badge&logo=github&logoColor=white" alt="Release v2.1.0">
+<a href="https://github.com/Metixpro/Space-Stream/releases/tag/v2.1.1">
+  <img src="https://img.shields.io/badge/Release-v2.1.1-000000?style=for-the-badge&logo=github&logoColor=white" alt="Release v2.1.1">
 </a>
 <a href="https://go.dev/">
   <img src="https://img.shields.io/badge/Go-1.26+-000000?style=for-the-badge&logo=go&logoColor=white" alt="Go 1.26+">
 </a>
-<a href="https://github.com/Metixpro/Space-Stream/releases/tag/v2.1.0">
+<a href="https://github.com/Metixpro/Space-Stream/releases/tag/v2.1.1">
   <img src="https://img.shields.io/badge/Linux-amd64%20%7C%20arm64-000000?style=for-the-badge&logo=linux&logoColor=white" alt="Linux amd64 | arm64">
 </a>
 <a href="LICENSE">
@@ -39,7 +39,7 @@
 
 ```console
 ➜  ~ space-stream-bot --about
-Space Stream v2.1.0 — zero-copy Telegram MTProto video streaming gateway,
+Space Stream v2.1.1 — zero-copy Telegram MTProto video streaming gateway,
 automated ingestion REST API (/api/v1), & native Iran edge caching relay in pure Go (CGO_ENABLED=0).
 Turns any private Telegram channel into a seekable HTTP 206 origin for VLC, MX Player, mpv & ExoPlayer,
 managed through a bilingual (EN / FA) Telegram console and a TrueColor terminal control matrix (space-ctl).
@@ -140,12 +140,12 @@ bash install.sh --dry-run            # Inspect OS, Go, ports 80/443, proxy & UFW
 bash install.sh --dry-run --relay    # Inspect environment for Edge Relay mode
 ```
 
-**Pre-built Static Binary (`v2.1.0` — `amd64` / `arm64`):**
+**Pre-built Static Binary (`v2.1.1` — `amd64` / `arm64`):**
 ```bash
-curl -fLO https://github.com/Metixpro/Space-Stream/releases/download/v2.1.0/space-stream-bot_2.1.0_linux_amd64.tar.gz
-curl -fLO https://github.com/Metixpro/Space-Stream/releases/download/v2.1.0/SHA256SUMS.txt
+curl -fLO https://github.com/Metixpro/Space-Stream/releases/download/v2.1.1/space-stream-bot_2.1.1_linux_amd64.tar.gz
+curl -fLO https://github.com/Metixpro/Space-Stream/releases/download/v2.1.1/SHA256SUMS.txt
 sha256sum --ignore-missing -c SHA256SUMS.txt
-tar -xzf space-stream-bot_2.1.0_linux_amd64.tar.gz
+tar -xzf space-stream-bot_2.1.1_linux_amd64.tar.gz
 ```
 
 > [!NOTE]
