@@ -326,8 +326,9 @@ func (m *Manager) handleMessage(ctx context.Context, msg *Message) {
 
 	if !m.isAllowedUser(ctx, msg.From) {
 		_, _ = m.api.SendMessage(ctx, SendMessageRequest{
-			ChatID: msg.Chat.ID,
-			Text:   t.unauthorized,
+			ChatID:    msg.Chat.ID,
+			Text:      t.unauthorized,
+			ParseMode: "HTML",
 		})
 		return
 	}
@@ -1262,7 +1263,7 @@ func (m *Manager) processCustomStreamLimitInput(ctx context.Context, chatID, use
 func (m *Manager) applyDiskCacheBytes(ctx context.Context, cbID string, chatID int64, _ int, lang string, sizeBytes int64) bool {
 	t := getTexts(lang)
 	if m.cache == nil {
-		m.reportActionError(ctx, cbID, chatID, t.statusCacheOff, false)
+		m.reportActionError(ctx, cbID, chatID, t, t.statusCacheOff, false)
 		return false
 	}
 	if sizeBytes > 0 {
@@ -1279,19 +1280,19 @@ func (m *Manager) applyDiskCacheBytes(ctx context.Context, cbID string, chatID i
 			}
 			if sizeBytes > maxAllowed {
 				msg := fmt.Sprintf(t.cacheDiskTooBig, html.EscapeString(formatBytes(maxAllowed)))
-				m.reportActionError(ctx, cbID, chatID, msg, true)
+				m.reportActionError(ctx, cbID, chatID, t, msg, true)
 				return false
 			}
 		}
 	}
 	if err := m.cache.SetMaxBytes(sizeBytes); err != nil {
 		m.log.Error("resize disk cache failed", "err", err)
-		m.reportActionError(ctx, cbID, chatID, t.internalError, false)
+		m.reportActionError(ctx, cbID, chatID, t, t.internalError, false)
 		return false
 	}
 	if err := m.store.SetCacheMaxBytes(ctx, sizeBytes); err != nil {
 		m.log.Error("persist disk cache cap failed", "err", err)
-		m.reportActionError(ctx, cbID, chatID, t.internalError, false)
+		m.reportActionError(ctx, cbID, chatID, t, t.internalError, false)
 		return false
 	}
 	if cbID != "" {
@@ -1303,21 +1304,21 @@ func (m *Manager) applyDiskCacheBytes(ctx context.Context, cbID string, chatID i
 func (m *Manager) applyRAMCacheBytes(ctx context.Context, cbID string, chatID int64, _ int, lang string, sizeBytes int64) bool {
 	t := getTexts(lang)
 	if m.cache == nil {
-		m.reportActionError(ctx, cbID, chatID, t.statusCacheOff, false)
+		m.reportActionError(ctx, cbID, chatID, t, t.statusCacheOff, false)
 		return false
 	}
 	if sizeBytes > maxRAMCacheCap {
-		m.reportActionError(ctx, cbID, chatID, t.cacheRAMTooBig, true)
+		m.reportActionError(ctx, cbID, chatID, t, t.cacheRAMTooBig, true)
 		return false
 	}
 	if err := m.cache.SetRAMMaxBytes(sizeBytes); err != nil {
 		m.log.Error("resize RAM cache failed", "err", err)
-		m.reportActionError(ctx, cbID, chatID, t.internalError, false)
+		m.reportActionError(ctx, cbID, chatID, t, t.internalError, false)
 		return false
 	}
 	if err := m.store.SetRAMCacheBytes(ctx, sizeBytes); err != nil {
 		m.log.Error("persist RAM cache cap failed", "err", err)
-		m.reportActionError(ctx, cbID, chatID, t.internalError, false)
+		m.reportActionError(ctx, cbID, chatID, t, t.internalError, false)
 		return false
 	}
 	if cbID != "" {
@@ -1330,7 +1331,7 @@ func (m *Manager) applyStreamLimit(ctx context.Context, cbID string, chatID int6
 	t := getTexts(lang)
 	if err := m.store.SetMaxActiveStreams(ctx, limit); err != nil {
 		m.log.Error("save max active streams failed", "err", err)
-		m.reportActionError(ctx, cbID, chatID, t.internalError, false)
+		m.reportActionError(ctx, cbID, chatID, t, t.internalError, false)
 		return false
 	}
 	if m.gateway != nil {
@@ -1342,15 +1343,14 @@ func (m *Manager) applyStreamLimit(ctx context.Context, cbID string, chatID int6
 	return true
 }
 
-func (m *Manager) reportActionError(ctx context.Context, cbID string, chatID int64, htmlMsg string, withCancel bool) {
+func (m *Manager) reportActionError(ctx context.Context, cbID string, chatID int64, t texts, htmlMsg string, withCancel bool) {
 	if cbID != "" {
 		m.answerCallback(ctx, cbID, stripHTML(htmlMsg), true)
 		return
 	}
 	var kb *InlineKeyboardMarkup
 	if withCancel {
-		// Detect active chat language when possible; cancel callback handles all languages cleanly.
-		kb = &InlineKeyboardMarkup{InlineKeyboard: [][]InlineKeyboardButton{{{Text: "Cancel / انصراف", CallbackData: "action:cancel", IconCustomEmojiID: emojiCross}}}}
+		kb = cancelKeyboard(t)
 	}
 	m.sendHTML(ctx, chatID, htmlMsg, kb)
 }
@@ -1492,39 +1492,28 @@ func (m *Manager) sendActiveLinks(ctx context.Context, chatID int64, editMsgID i
 		}
 	}
 
+	f := getFmt(lang)
 	baseURL := m.currentBaseURL(ctx)
 	var b strings.Builder
 	b.WriteString(fmt.Sprintf(t.activeLinksHeader, total, page+1, totalPages))
-	if lang == "en" {
-		b.WriteString("\n\n")
-	} else {
-		b.WriteString("\n‏ <b>« ════════════════════════ »</b>\n")
-	}
+	b.WriteString("\n" + f.sep + "\n")
 	var rows [][]InlineKeyboardButton
 	for i, l := range links {
 		idx := page*linksPerPage + i + 1
 		rem := formatRemaining(lang, l, now)
-		if lang == "en" {
-			b.WriteString(fmt.Sprintf(
-				"<b>%d.</b> <code>%s</code> (%s)\n   • %s: %s (%s)\n   • <code>%s</code>\n\n",
-				idx,
-				html.EscapeString(l.FileName),
-				formatBytes(l.FileSize),
-				t.linkExpiryLabel, html.EscapeString(formatExpiryType(t, l.ExpiryType)), html.EscapeString(rem),
-				html.EscapeString(l.StreamURL(baseURL)),
-			))
-		} else {
-			b.WriteString(fmt.Sprintf(
-				"‏ <tg-emoji emoji-id=\"5271837459783638319\">↔️</tg-emoji> ⌝ <b>%d.</b> <code>%s</code> (%s) ⌞ :\n\n"+
-					"<tg-emoji emoji-id=\"5382194935057372936\">⏱</tg-emoji> <b>%s :</b> %s (%s)\n\n"+
-					"<tg-emoji emoji-id=\"5271604874419647061\">🔗</tg-emoji> <b>لینک :</b> <code>%s</code>\n‏ <b>« ════════════════════════ »</b>\n",
-				idx,
-				html.EscapeString(l.FileName),
-				formatBytes(l.FileSize),
-				t.linkExpiryLabel, html.EscapeString(formatExpiryType(t, l.ExpiryType)), html.EscapeString(rem),
-				html.EscapeString(l.StreamURL(baseURL)),
-			))
-		}
+		b.WriteString(fmt.Sprintf(
+			"%s <b>%d.</b> <code>%s</code> (%s) %s%s\n\n"+
+				"<tg-emoji emoji-id=\"5382194935057372936\">⏱</tg-emoji> <b>%s%s</b> %s (%s)\n\n"+
+				"<tg-emoji emoji-id=\"5271604874419647061\">🔗</tg-emoji> <b>%s%s</b> <code>%s</code>\n%s\n",
+			f.linkItemPrefix,
+			idx,
+			html.EscapeString(l.FileName),
+			formatBytes(l.FileSize),
+			f.linkItemSuffix, f.linkItemColon,
+			t.linkExpiryLabel, f.colon, html.EscapeString(formatExpiryType(t, l.ExpiryType)), html.EscapeString(rem),
+			f.linkLabel, f.colon, html.EscapeString(l.StreamURL(baseURL)),
+			f.sep,
+		))
 		label := fmt.Sprintf("%s #%d (%s)", t.btnRevoke, idx, truncateLabel(l.FileName, 20))
 		rows = append(rows, []InlineKeyboardButton{{
 			Text:              label,
@@ -1562,14 +1551,10 @@ func (m *Manager) sendBotsMenu(ctx context.Context, chatID int64, editMsgID int,
 		statsByID[st.ID] = st
 	}
 
+	f := getFmt(lang)
 	var b strings.Builder
-	if lang == "en" {
-		b.WriteString(fmt.Sprintf("%s (%d/%d)\n", t.botsTitle, m.inspector.ReadyCount(), len(statuses)))
-		b.WriteString(fmt.Sprintf("<b>%s:</b> %d\n\n", t.botsConcLabel, conc))
-	} else {
-		b.WriteString(fmt.Sprintf("%s (%d/%d)\n‏ <b>« ════════════════════════ »</b>\n", t.botsTitle, m.inspector.ReadyCount(), len(statuses)))
-		b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5456140674028019486\">⚡️</tg-emoji> <b>%s :</b> %d\n‏ <b>« ════════════════════════ »</b>\n", t.botsConcLabel, conc))
-	}
+	b.WriteString(fmt.Sprintf("%s (%d/%d)\n%s\n", t.botsTitle, m.inspector.ReadyCount(), len(statuses), f.sep))
+	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5456140674028019486\">⚡️</tg-emoji> <b>%s%s</b> %d\n%s\n", t.botsConcLabel, f.colon, conc, f.sep))
 
 	hasDynamic := false
 	for _, bs := range statuses {
@@ -1589,17 +1574,10 @@ func (m *Manager) sendBotsMenu(ctx context.Context, chatID int64, editMsgID int,
 			name = "@" + bs.Username
 		}
 		st := statsByID[bs.ID]
-		if lang == "en" {
-			b.WriteString(fmt.Sprintf("• <code>%s</code> (%s) — %s | active: %d | reads: %d (%s) | floods: %d\n",
-				html.EscapeString(name), origin, state, st.Running, st.Reads, formatBytes(st.ReadBytes), st.Floods))
-		} else {
-			b.WriteString(fmt.Sprintf("%s <code>%s</code> (%s) — <b>%s</b> | فعال : %d | خواندن : %d (%s) | Flood : %d\n",
-				stateIcon, html.EscapeString(name), origin, state, st.Running, st.Reads, formatBytes(st.ReadBytes), st.Floods))
-		}
+		b.WriteString(fmt.Sprintf(f.botPoolLineFmt+"\n",
+			stateIcon, html.EscapeString(name), origin, state, st.Running, st.Reads, formatBytes(st.ReadBytes), st.Floods))
 	}
-	if lang != "en" {
-		b.WriteString("‏ <b>« ════════════════════════ »</b>")
-	}
+	b.WriteString(f.sep)
 
 	rows := [][]InlineKeyboardButton{
 		{
@@ -1635,11 +1613,12 @@ func (m *Manager) sendBotsCheck(ctx context.Context, chatID int64, editMsgID int
 		m.deliverHTML(ctx, chatID, editMsgID, t.internalError, backMenuMarkup(t, "menu:bots"))
 		return
 	}
+	f := getFmt(lang)
 	var b strings.Builder
-	if lang == "en" {
-		b.WriteString(fmt.Sprintf("%s\n<b>%s:</b> %s\n\n", t.botsCheckTitle, t.menuChannelLabel, renderChannelLabel(t, ch, true)))
-	} else {
-		b.WriteString(fmt.Sprintf("%s\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5424818078833715060\">📣</tg-emoji> <b>%s :</b> %s\n‏ <b>« ════════════════════════ »</b>\n", t.botsCheckTitle, t.menuChannelLabel, renderChannelLabel(t, ch, true)))
+	b.WriteString(fmt.Sprintf("%s\n%s\n<tg-emoji emoji-id=\"5424818078833715060\">📣</tg-emoji> <b>%s%s</b> %s\n%s\n", t.botsCheckTitle, f.sep, t.menuChannelLabel, f.colon, renderChannelLabel(t, ch, true), f.sep))
+	rowLead := ""
+	if lang != "en" {
+		rowLead = "‏ "
 	}
 	for _, c := range checks {
 		name := fmt.Sprintf("#%d", c.ID)
@@ -1655,27 +1634,17 @@ func (m *Manager) sendBotsCheck(ctx context.Context, chatID int64, editMsgID int
 			resLabel = t.botsCheckOK
 			icon = "<tg-emoji emoji-id=\"5416081784641168838\">🟢</tg-emoji>"
 		}
-		if lang == "en" {
-			b.WriteString(fmt.Sprintf("• <code>%s</code> — %s\n", html.EscapeString(name), resLabel))
-		} else {
-			b.WriteString(fmt.Sprintf("‏ %s <code>%s</code> — <b>%s</b>\n", icon, html.EscapeString(name), resLabel))
-		}
+		b.WriteString(fmt.Sprintf("%s%s <code>%s</code> — <b>%s</b>\n", rowLead, icon, html.EscapeString(name), resLabel))
 	}
-	if lang != "en" {
-		b.WriteString("‏ <b>« ════════════════════════ »</b>")
-	}
+	b.WriteString(f.sep)
 	m.deliverHTML(ctx, chatID, editMsgID, strings.TrimSpace(b.String()), backMenuMarkup(t, "menu:bots"))
 }
 
 func (m *Manager) sendBotsConcMenu(ctx context.Context, chatID int64, editMsgID int, lang string) {
 	t := getTexts(lang)
+	f := getFmt(lang)
 	cur := m.inspector.Concurrency()
-	var text string
-	if lang == "en" {
-		text = fmt.Sprintf("%s\n\n<b>%s:</b> %d", t.botsConcTitle, t.botsConcLabel, cur)
-	} else {
-		text = fmt.Sprintf("%s\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5456140674028019486\">⚡️</tg-emoji> <b>%s :</b> %d", t.botsConcTitle, t.botsConcLabel, cur)
-	}
+	text := fmt.Sprintf("%s\n%s\n<tg-emoji emoji-id=\"5456140674028019486\">⚡️</tg-emoji> <b>%s%s</b> %d", t.botsConcTitle, f.sep, t.botsConcLabel, f.colon, cur)
 
 	btn := func(v int) InlineKeyboardButton {
 		label := strconv.Itoa(v)
@@ -1723,8 +1692,9 @@ func (m *Manager) sendBotsDeleteMenu(ctx context.Context, chatID int64, editMsgI
 
 func (m *Manager) sendCacheMenu(ctx context.Context, chatID int64, editMsgID int, lang string) {
 	t := getTexts(lang)
+	f := getFmt(lang)
 	if m.cache == nil {
-		m.deliverHTML(ctx, chatID, editMsgID, t.cacheTitle+"\n\n• "+t.statusCacheOff, backMenuMarkup(t, "menu:home"))
+		m.deliverHTML(ctx, chatID, editMsgID, t.cacheTitle+"\n"+f.sep+"\n<tg-emoji emoji-id=\"5334544901428229844\">ℹ️</tg-emoji> "+t.statusCacheOff, backMenuMarkup(t, "menu:home"))
 		return
 	}
 	st := m.cache.Stats()
@@ -1741,48 +1711,28 @@ func (m *Manager) sendCacheMenu(ctx context.Context, chatID int64, editMsgID int
 	}
 
 	var b strings.Builder
-	if lang == "en" {
-		b.WriteString(t.cacheTitle + "\n\n")
-		b.WriteString(fmt.Sprintf("<b>%s:</b>\n%s\n<code>%s / %s</code> (%d)\n\n",
-			t.cacheDiskLabel,
-			renderProgressBar(lang, st.DiskUsed, st.DiskMax),
-			formatBytes(st.DiskUsed), formatCapLabel(t, st.DiskMax), st.DiskBlocks,
-		))
-		b.WriteString(fmt.Sprintf("<b>%s:</b>\n%s\n<code>%s / %s</code> (%d)\n\n",
-			t.cacheRAMLabel,
-			renderProgressBar(lang, st.RAMUsed, st.RAMMax),
-			formatBytes(st.RAMUsed), formatCapLabel(t, st.RAMMax), st.RAMBlocks,
-		))
-		b.WriteString(fmt.Sprintf("<b>%s:</b> %d%% (RAM: %d, Disk: %d, Miss: %d)\n",
-			t.cacheHitRateLabel, hitPct, st.RAMHits, st.DiskHits, st.Misses))
-		b.WriteString(fmt.Sprintf("<b>%s:</b> %d\n", t.cacheEvictionsLabel, st.Evictions))
-		b.WriteString(fmt.Sprintf("<b>%s:</b> %d blocks\n", t.cacheReadaheadLabel, ra))
-		if spaceErr == nil && total > 0 {
-			b.WriteString(fmt.Sprintf("<b>%s:</b> %s / %s\n",
-				t.cacheFreeSpaceLabel, formatBytes(avail), formatBytes(total)))
-		}
-	} else {
-		b.WriteString(t.cacheTitle + " \n‏ <b>« ════════════════════════ »</b> \n")
-		b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5462956611033117422\">📀</tg-emoji> <b>%s :</b> \n%s\n<code>%s / %s</code> (%d)\n‏ <b>« ════════════════════════ »</b> \n",
-			t.cacheDiskLabel,
-			renderProgressBar(lang, st.DiskUsed, st.DiskMax),
-			formatBytes(st.DiskUsed), formatCapLabel(t, st.DiskMax), st.DiskBlocks,
-		))
-		b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5803401351278892713\">💻</tg-emoji> <b>%s : </b>\n%s\n<code>%s / %s</code> (%d)\n‏ <b>« ════════════════════════ »</b> \n",
-			t.cacheRAMLabel,
-			renderProgressBar(lang, st.RAMUsed, st.RAMMax),
-			formatBytes(st.RAMUsed), formatCapLabel(t, st.RAMMax), st.RAMBlocks,
-		))
-		b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5323442290708985472\">©</tg-emoji> <b>%s :</b> %d%%\n<b> (رم :</b> %d، <b>دیسک :</b> %d، <b>خواندن از تلگرام :</b> %d)\n‏ <b>« ════════════════════════ »</b> \n",
-			t.cacheHitRateLabel, hitPct, st.RAMHits, st.DiskHits, st.Misses))
-		b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5445267414562389170\">🗑</tg-emoji> <b>%s :</b> %d\n‏ <b>« ════════════════════════ »</b> \n",
-			t.cacheEvictionsLabel, st.Evictions))
-		b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5467538555158943525\">💭</tg-emoji> <b>%s :</b> %d بلوک\n‏ <b>« ════════════════════════ »</b> \n",
-			t.cacheReadaheadLabel, ra))
-		if spaceErr == nil && total > 0 {
-			b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5332455502917949981\">🏦</tg-emoji> <b>%s :</b> %s / %s\n‏ <b>« ════════════════════════ »</b>",
-				t.cacheFreeSpaceLabel, formatBytes(avail), formatBytes(total)))
-		}
+	b.WriteString(t.cacheTitle + "\n" + f.sep + "\n")
+	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5462956611033117422\">📀</tg-emoji> <b>%s%s</b>\n%s\n<code>%s / %s</code> (%d)\n%s\n",
+		t.cacheDiskLabel, f.colon,
+		renderProgressBar(lang, st.DiskUsed, st.DiskMax),
+		formatBytes(st.DiskUsed), formatCapLabel(t, st.DiskMax), st.DiskBlocks,
+		f.sep,
+	))
+	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5803401351278892713\">💻</tg-emoji> <b>%s%s</b>\n%s\n<code>%s / %s</code> (%d)\n%s\n",
+		t.cacheRAMLabel, f.colon,
+		renderProgressBar(lang, st.RAMUsed, st.RAMMax),
+		formatBytes(st.RAMUsed), formatCapLabel(t, st.RAMMax), st.RAMBlocks,
+		f.sep,
+	))
+	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5323442290708985472\">©</tg-emoji> <b>%s%s</b> %d%%\n"+f.cacheHitsFmt+"\n%s\n",
+		t.cacheHitRateLabel, f.colon, hitPct, st.RAMHits, st.DiskHits, st.Misses, f.sep))
+	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5445267414562389170\">🗑</tg-emoji> <b>%s%s</b> %d\n%s\n",
+		t.cacheEvictionsLabel, f.colon, st.Evictions, f.sep))
+	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5467538555158943525\">💭</tg-emoji> <b>%s%s</b> "+f.blocksFmt+"\n%s\n",
+		t.cacheReadaheadLabel, f.colon, ra, f.sep))
+	if spaceErr == nil && total > 0 {
+		b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5332455502917949981\">🏦</tg-emoji> <b>%s%s</b> %s / %s\n%s",
+			t.cacheFreeSpaceLabel, f.colon, formatBytes(avail), formatBytes(total), f.sep))
 	}
 
 	kb := &InlineKeyboardMarkup{
@@ -1806,16 +1756,12 @@ func (m *Manager) sendCacheMenu(ctx context.Context, chatID int64, editMsgID int
 
 func (m *Manager) sendCacheDiskMenu(ctx context.Context, chatID int64, editMsgID int, lang string) {
 	t := getTexts(lang)
+	f := getFmt(lang)
 	cur := int64(0)
 	if m.cache != nil {
 		cur = m.cache.MaxBytes()
 	}
-	var text string
-	if lang == "en" {
-		text = fmt.Sprintf("%s\n\n<b>%s:</b> %s", t.cacheDiskTitle, t.cacheDiskLabel, formatCapLabel(t, cur))
-	} else {
-		text = fmt.Sprintf("%s\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5231200819986047254\">📊</tg-emoji> <b>%s :</b> %s", t.cacheDiskTitle, t.cacheDiskLabel, formatCapLabel(t, cur))
-	}
+	text := fmt.Sprintf("%s\n%s\n<tg-emoji emoji-id=\"5231200819986047254\">📊</tg-emoji> <b>%s%s</b> %s", t.cacheDiskTitle, f.sep, t.cacheDiskLabel, f.colon, formatCapLabel(t, cur))
 	btn := func(label string, mb int64) InlineKeyboardButton {
 		icon := emojiChart
 		if mb == 0 {
@@ -1840,16 +1786,12 @@ func (m *Manager) sendCacheDiskMenu(ctx context.Context, chatID int64, editMsgID
 
 func (m *Manager) sendCacheRAMMenu(ctx context.Context, chatID int64, editMsgID int, lang string) {
 	t := getTexts(lang)
+	f := getFmt(lang)
 	cur := int64(0)
 	if m.cache != nil {
 		cur = m.cache.Stats().RAMMax
 	}
-	var text string
-	if lang == "en" {
-		text = fmt.Sprintf("%s\n\n<b>%s:</b> %s", t.cacheRAMTitle, t.cacheRAMLabel, formatCapLabel(t, cur))
-	} else {
-		text = fmt.Sprintf("%s\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5231200819986047254\">📊</tg-emoji> <b>%s :</b> %s", t.cacheRAMTitle, t.cacheRAMLabel, formatCapLabel(t, cur))
-	}
+	text := fmt.Sprintf("%s\n%s\n<tg-emoji emoji-id=\"5231200819986047254\">📊</tg-emoji> <b>%s%s</b> %s", t.cacheRAMTitle, f.sep, t.cacheRAMLabel, f.colon, formatCapLabel(t, cur))
 	btn := func(label string, mb int64) InlineKeyboardButton {
 		icon := emojiBolt
 		if mb == 0 {
@@ -1873,16 +1815,12 @@ func (m *Manager) sendCacheRAMMenu(ctx context.Context, chatID int64, editMsgID 
 
 func (m *Manager) sendCacheReadaheadMenu(ctx context.Context, chatID int64, editMsgID int, lang string) {
 	t := getTexts(lang)
+	f := getFmt(lang)
 	cur := 0
 	if m.gateway != nil {
 		cur = m.gateway.Readahead()
 	}
-	var text string
-	if lang == "en" {
-		text = fmt.Sprintf("%s\n\n<b>%s:</b> %d", t.cacheReadaheadTitle, t.cacheReadaheadLabel, cur)
-	} else {
-		text = fmt.Sprintf("%s\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5467538555158943525\">💭</tg-emoji> <b>%s :</b> %d", t.cacheReadaheadTitle, t.cacheReadaheadLabel, cur)
-	}
+	text := fmt.Sprintf("%s\n%s\n<tg-emoji emoji-id=\"5467538555158943525\">💭</tg-emoji> <b>%s%s</b> %d", t.cacheReadaheadTitle, f.sep, t.cacheReadaheadLabel, f.colon, cur)
 	btn := func(n int) InlineKeyboardButton {
 		label := strconv.Itoa(n)
 		icon := emojiThought
@@ -1930,36 +1868,23 @@ func (m *Manager) sendSettings(ctx context.Context, chatID int64, editMsgID int,
 		limit, _ = m.store.MaxActiveStreams(ctx, 0)
 	}
 
-	var text string
-	if lang == "en" {
-		text = fmt.Sprintf(
-			"%s\n\n<b>%s:</b> %s\n<b>%s:</b> <code>%s</code> (%s)\n<b>%s:</b> %s\n<b>%s:</b> %s\n<b>%s:</b> %s\n<b>%s:</b> %d",
-			t.settingsTitle,
-			t.menuChannelLabel, renderChannelLabel(t, ch, hasCh),
-			t.menuDomainLabel, html.EscapeString(baseURL), tag,
-			t.settingsEdgeLabel, html.EscapeString(formatDurationLabel(lang, edgeSec)),
-			t.settingsLimitLabel, html.EscapeString(formatLimitLabel(t, limit)),
-			t.settingsLangLabel, langName,
-			t.settingsAdminsLabel, adminCount,
-		)
-	} else {
-		text = fmt.Sprintf(
-			"%s\n‏ <b>« ════════════════════════ »</b> \n"+
-				"<tg-emoji emoji-id=\"5424818078833715060\">📣</tg-emoji> <b>%s :</b> %s\n‏ <b>« ════════════════════════ »</b> \n"+
-				"<tg-emoji emoji-id=\"5282843764451195532\">🖥</tg-emoji> <b>%s :</b> <code>%s</code> (%s)\n‏ <b>« ════════════════════════ »</b> \n"+
-				"<tg-emoji emoji-id=\"5251203410396458957\">🛡</tg-emoji> <b>%s :</b> %s\n‏ <b>« ════════════════════════ »</b> \n"+
-				"<tg-emoji emoji-id=\"5210956306952758910\">👀</tg-emoji> <b>%s :</b> %s\n‏ <b>« ════════════════════════ »</b> \n"+
-				"<tg-emoji emoji-id=\"5222444124698853913\">🔖</tg-emoji> <b>%s :</b> %s\n‏ <b>« ════════════════════════ »</b> \n"+
-				"<tg-emoji emoji-id=\"5341715473882955310\">⚙️</tg-emoji> <b>%s :</b> %d\n‏ <b>« ════════════════════════ »</b>",
-			t.settingsTitle,
-			t.menuChannelLabel, renderChannelLabel(t, ch, hasCh),
-			t.menuDomainLabel, html.EscapeString(baseURL), tag,
-			t.settingsEdgeLabel, html.EscapeString(formatDurationLabel(lang, edgeSec)),
-			t.settingsLimitLabel, html.EscapeString(formatLimitLabel(t, limit)),
-			t.settingsLangLabel, langName,
-			t.settingsAdminsLabel, adminCount,
-		)
-	}
+	f := getFmt(lang)
+	text := fmt.Sprintf(
+		"%s\n%s\n"+
+			"<tg-emoji emoji-id=\"5424818078833715060\">📣</tg-emoji> <b>%s%s</b> %s\n%s\n"+
+			"<tg-emoji emoji-id=\"5282843764451195532\">🖥</tg-emoji> <b>%s%s</b> <code>%s</code> (%s)\n%s\n"+
+			"<tg-emoji emoji-id=\"5251203410396458957\">🛡</tg-emoji> <b>%s%s</b> %s\n%s\n"+
+			"<tg-emoji emoji-id=\"5210956306952758910\">👀</tg-emoji> <b>%s%s</b> %s\n%s\n"+
+			"<tg-emoji emoji-id=\"5222444124698853913\">🔖</tg-emoji> <b>%s%s</b> %s\n%s\n"+
+			"<tg-emoji emoji-id=\"5341715473882955310\">⚙️</tg-emoji> <b>%s%s</b> %d\n%s",
+		t.settingsTitle, f.sep,
+		t.menuChannelLabel, f.colon, renderChannelLabel(t, ch, hasCh), f.sep,
+		t.menuDomainLabel, f.colon, html.EscapeString(baseURL), tag, f.sep,
+		t.settingsEdgeLabel, f.colon, html.EscapeString(formatDurationLabel(lang, edgeSec)), f.sep,
+		t.settingsLimitLabel, f.colon, html.EscapeString(formatLimitLabel(t, limit)), f.sep,
+		t.settingsLangLabel, f.colon, langName, f.sep,
+		t.settingsAdminsLabel, f.colon, adminCount, f.sep,
+	)
 	kb := &InlineKeyboardMarkup{
 		InlineKeyboard: [][]InlineKeyboardButton{
 			{
@@ -1985,18 +1910,15 @@ func (m *Manager) sendSettings(ctx context.Context, chatID int64, editMsgID int,
 
 func (m *Manager) sendEdgeMenu(ctx context.Context, chatID int64, editMsgID int, lang string) {
 	t := getTexts(lang)
+	f := getFmt(lang)
 	cur := 0
 	if m.gateway != nil {
 		cur = m.gateway.EdgeCacheSeconds()
 	} else {
 		cur, _ = m.store.EdgeCacheSeconds(ctx, 0)
 	}
-	var text string
-	if lang == "en" {
-		text = fmt.Sprintf("%s\n\n<b>%s:</b> %s\n\n%s", t.edgeTitle, t.settingsEdgeLabel, formatDurationLabel(lang, cur), t.edgeHint)
-	} else {
-		text = fmt.Sprintf("%s \n‏ <b>« ════════════════════════ »</b> \n\n<tg-emoji emoji-id=\"5334544901428229844\">ℹ️</tg-emoji> <b>وضعیت %s :</b> %s\n\n‏ <b>« ════════════════════════ »</b> \n%s", t.edgeTitle, t.settingsEdgeLabel, formatDurationLabel(lang, cur), t.edgeHint)
-	}
+	text := fmt.Sprintf("%s\n%s\n\n<tg-emoji emoji-id=\"5334544901428229844\">ℹ️</tg-emoji> <b>%s%s</b> %s\n\n%s\n%s",
+		t.edgeTitle, f.sep, fmt.Sprintf(f.edgeStatusFmt, t.settingsEdgeLabel), f.colon, formatDurationLabel(lang, cur), f.sep, t.edgeHint)
 	btn := func(sec int) InlineKeyboardButton {
 		label := formatDurationLabel(lang, sec)
 		icon := emojiShield
@@ -2022,18 +1944,15 @@ func (m *Manager) sendEdgeMenu(ctx context.Context, chatID int64, editMsgID int,
 
 func (m *Manager) sendLimitMenu(ctx context.Context, chatID int64, editMsgID int, lang string) {
 	t := getTexts(lang)
+	f := getFmt(lang)
 	cur := 0
 	if m.gateway != nil {
 		cur = m.gateway.MaxActiveStreams()
 	} else {
 		cur, _ = m.store.MaxActiveStreams(ctx, 0)
 	}
-	var text string
-	if lang == "en" {
-		text = fmt.Sprintf("%s\n\n<b>%s:</b> %s\n\n%s", t.limitTitle, t.settingsLimitLabel, formatLimitLabel(t, cur), t.limitHint)
-	} else {
-		text = fmt.Sprintf("%s\n‏ <b>« ════════════════════════ »</b> \n\n<tg-emoji emoji-id=\"5264919878082509254\">▶️</tg-emoji> <b>%s :</b> %s\n‏\n‏ <b>« ════════════════════════ »</b> \n%s", t.limitTitle, t.settingsLimitLabel, formatLimitLabel(t, cur), t.limitHint)
-	}
+	text := fmt.Sprintf("%s\n%s\n\n<tg-emoji emoji-id=\"5264919878082509254\">▶️</tg-emoji> <b>%s%s</b> %s\n%s%s\n%s",
+		t.limitTitle, f.sep, t.settingsLimitLabel, f.colon, formatLimitLabel(t, cur), f.limitStatusPrefix, f.sep, t.limitHint)
 	btn := func(val int) InlineKeyboardButton {
 		label := strconv.Itoa(val)
 		icon := emojiEyes
@@ -2059,27 +1978,17 @@ func (m *Manager) sendLimitMenu(ctx context.Context, chatID int64, editMsgID int
 
 func (m *Manager) sendDomainMenu(ctx context.Context, chatID int64, editMsgID int, lang string) {
 	t := getTexts(lang)
+	f := getFmt(lang)
 	activeURL := m.currentBaseURL(ctx)
-	var text string
-	if lang == "en" {
-		text = fmt.Sprintf(
-			"%s\n\n<b>%s:</b>\n<code>%s</code>\n\n<b>%s:</b>\n<code>%s</code>\n\n%s",
-			t.domainTitle,
-			t.domainActiveLabel, html.EscapeString(activeURL),
-			t.domainDefLabel, html.EscapeString(m.baseURL),
-			t.domainHint,
-		)
-	} else {
-		text = fmt.Sprintf(
-			"%s\n‏ <b>« ════════════════════════ »</b> \n"+
-				"<tg-emoji emoji-id=\"5271604874419647061\">🔗</tg-emoji> <b>%s :</b>\n<code>%s</code>\n‏ <b>« ════════════════════════ »</b> \n"+
-				"<tg-emoji emoji-id=\"5416041192905265756\">🏠</tg-emoji> <b>%s :</b>\n<code>%s</code>\n‏ <b>« ════════════════════════ »</b> \n%s",
-			t.domainTitle,
-			t.domainActiveLabel, html.EscapeString(activeURL),
-			t.domainDefLabel, html.EscapeString(m.baseURL),
-			t.domainHint,
-		)
-	}
+	text := fmt.Sprintf(
+		"%s\n%s\n"+
+			"<tg-emoji emoji-id=\"5271604874419647061\">🔗</tg-emoji> <b>%s%s</b>\n<code>%s</code>\n%s\n"+
+			"<tg-emoji emoji-id=\"5416041192905265756\">🏠</tg-emoji> <b>%s%s</b>\n<code>%s</code>\n%s\n%s",
+		t.domainTitle, f.sep,
+		t.domainActiveLabel, f.colon, html.EscapeString(activeURL), f.sep,
+		t.domainDefLabel, f.colon, html.EscapeString(m.baseURL), f.sep,
+		t.domainHint,
+	)
 	var rows [][]InlineKeyboardButton
 	row1 := []InlineKeyboardButton{{Text: t.btnSetDomain, CallbackData: "domain:set", IconCustomEmojiID: emojiPencil}}
 	if activeURL != m.baseURL {
@@ -2222,16 +2131,11 @@ func (m *Manager) sendRelaysMenu(ctx context.Context, chatID int64, editMsgID in
 	}
 	curBase := m.currentBaseURL(ctx)
 
+	f := getFmt(lang)
 	var b strings.Builder
-	if lang == "en" {
-		b.WriteString(t.relaysTitle + "\n\n")
-		b.WriteString(fmt.Sprintf("<b>%s:</b> %s\n", t.relaysModeLabel, html.EscapeString(modeStr)))
-		b.WriteString(fmt.Sprintf("<b>%s:</b> <code>%s</code>\n\n", t.domainActiveLabel, html.EscapeString(curBase)))
-	} else {
-		b.WriteString(t.relaysTitle + "\n‏ <b>« ════════════════════════ »</b> \n")
-		b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5197371802136892976\">⛏</tg-emoji> <b>%s :</b> %s\n\n", t.relaysModeLabel, html.EscapeString(modeStr)))
-		b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5224450179368767019\">🌎</tg-emoji> <b>%s :</b> <code>%s</code>\n‏ <b>« ════════════════════════ »</b> \n", t.domainActiveLabel, html.EscapeString(curBase)))
-	}
+	b.WriteString(t.relaysTitle + "\n" + f.sep + "\n")
+	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5197371802136892976\">⛏</tg-emoji> <b>%s%s</b> %s\n\n", t.relaysModeLabel, f.colon, html.EscapeString(modeStr)))
+	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5224450179368767019\">🌎</tg-emoji> <b>%s%s</b> <code>%s</code>\n%s\n", t.domainActiveLabel, f.colon, html.EscapeString(curBase), f.sep))
 
 	rows := [][]InlineKeyboardButton{
 		{
@@ -2255,13 +2159,8 @@ func (m *Manager) sendRelaysMenu(ctx context.Context, chatID int64, editMsgID in
 			if r.BaseURL == curBase && mode == store.RelayModeSingle {
 				activeMark = " ★"
 			}
-			if lang == "en" {
-				b.WriteString(fmt.Sprintf("• <b>%s</b> (%s)%s\n  <code>%s</code>\n",
-					html.EscapeString(r.Name), stateTag, activeMark, html.EscapeString(r.BaseURL)))
-			} else {
-				b.WriteString(fmt.Sprintf("%s <b>%s</b> (%s)%s\n  <code>%s</code>\n",
-					stateIcon, html.EscapeString(r.Name), stateTag, activeMark, html.EscapeString(r.BaseURL)))
-			}
+			b.WriteString(fmt.Sprintf("%s <b>%s</b> (%s)%s\n  <code>%s</code>\n",
+				stateIcon, html.EscapeString(r.Name), stateTag, activeMark, html.EscapeString(r.BaseURL)))
 
 			shortName := truncateLabel(r.Name, 14)
 			toggleLabel := t.relaysDisabledTag
@@ -2316,12 +2215,9 @@ func (m *Manager) sendRelaysCheck(ctx context.Context, chatID int64, editMsgID i
 	}
 	wg.Wait()
 
+	f := getFmt(lang)
 	var b strings.Builder
-	if lang == "en" {
-		b.WriteString(t.relaysCheckTitle + "\n\n")
-	} else {
-		b.WriteString(t.relaysCheckTitle + "\n‏ <b>« ════════════════════════ »</b>\n")
-	}
+	b.WriteString(t.relaysCheckTitle + "\n" + f.sep + "\n")
 	for _, r := range results {
 		status := fmt.Sprintf(t.relaysOffline, html.EscapeString(r.detail))
 		icon := "<tg-emoji emoji-id=\"5411225014148014586\">🔴</tg-emoji>"
@@ -2329,47 +2225,37 @@ func (m *Manager) sendRelaysCheck(ctx context.Context, chatID int64, editMsgID i
 			status = fmt.Sprintf(t.relaysOnline, r.lat.Milliseconds())
 			icon = "<tg-emoji emoji-id=\"5416081784641168838\">🟢</tg-emoji>"
 		}
-		if lang == "en" {
-			b.WriteString(fmt.Sprintf("• <b>%s</b>\n  %s\n", html.EscapeString(r.label), status))
-		} else {
-			b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5447410659077661506\">🌐</tg-emoji> <b>%s</b>\n%s <b>وضعیت :</b> %s\n‏ <b>« ════════════════════════ »</b>\n", html.EscapeString(r.label), icon, status))
-		}
+		b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5447410659077661506\">🌐</tg-emoji> <b>%s</b>\n%s <b>%s%s</b> %s\n%s\n",
+			html.EscapeString(r.label), icon, f.relayStatusWord, f.colon, status, f.sep))
 	}
 	m.deliverHTML(ctx, chatID, editMsgID, strings.TrimSpace(b.String()), backMenuMarkup(t, "menu:relays"))
 }
 
 func (m *Manager) sendAdminsMenu(ctx context.Context, chatID int64, editMsgID int, lang string) {
 	t := getTexts(lang)
+	f := getFmt(lang)
 	primaries := m.primaryAdminIDs()
 	extras, err := m.store.ExtraAllowedUsers(ctx)
 	if err != nil {
 		m.log.Error("read extra allowed users failed", "err", err)
 	}
 
-	var b strings.Builder
-	b.WriteString(t.adminsTitle)
-	if lang == "en" {
-		b.WriteString("\n\n")
-		for _, id := range primaries {
-			b.WriteString(fmt.Sprintf("• <code>%d</code> — %s\n", id, t.adminsPrimaryTag))
-		}
-	} else {
-		b.WriteString("\n‏ <b>« ════════════════════════ »</b> \n")
-		for _, id := range primaries {
-			b.WriteString(fmt.Sprintf("‏<tg-emoji emoji-id=\"5427168083074628963\">💎</tg-emoji> <code>%d</code> — %s\n", id, t.adminsPrimaryTag))
-		}
-		b.WriteString("‏ <b>« ════════════════════════ »</b> \n")
+	rowLead := ""
+	if lang != "en" {
+		rowLead = "‏"
 	}
+	var b strings.Builder
+	b.WriteString(t.adminsTitle + "\n" + f.sep + "\n")
+	for _, id := range primaries {
+		b.WriteString(fmt.Sprintf("%s<tg-emoji emoji-id=\"5427168083074628963\">💎</tg-emoji> <code>%d</code> — %s\n", rowLead, id, t.adminsPrimaryTag))
+	}
+	b.WriteString(f.sep + "\n")
 	var rows [][]InlineKeyboardButton
 	if len(extras) == 0 {
 		b.WriteString(t.adminsExtraEmpty)
 	} else {
 		for _, id := range extras {
-			if lang == "en" {
-				b.WriteString(fmt.Sprintf("• <code>%d</code>\n", id))
-			} else {
-				b.WriteString(fmt.Sprintf("‏<tg-emoji emoji-id=\"5427168083074628963\">💎</tg-emoji> <code>%d</code>\n", id))
-			}
+			b.WriteString(fmt.Sprintf("%s<tg-emoji emoji-id=\"5427168083074628963\">💎</tg-emoji> <code>%d</code>\n", rowLead, id))
 			rows = append(rows, []InlineKeyboardButton{{
 				Text:              fmt.Sprintf("%s %d", t.btnRemoveAdmin, id),
 				CallbackData:      fmt.Sprintf("admins:del:%d", id),
@@ -2386,57 +2272,43 @@ func (m *Manager) sendAdminsMenu(ctx context.Context, chatID int64, editMsgID in
 
 func (m *Manager) sendStatus(ctx context.Context, chatID int64, editMsgID int, lang string) {
 	t := getTexts(lang)
+	f := getFmt(lang)
 	now := m.now().UTC()
 	uptime := formatUptime(lang, now.Sub(m.startedAt))
 
 	var b strings.Builder
-	if lang == "en" {
-		b.WriteString(t.statusTitle + "\n\n")
-		b.WriteString(fmt.Sprintf("<b>%s:</b> %s\n", t.statusUptimeLabel, html.EscapeString(uptime)))
-	} else {
-		b.WriteString(t.statusTitle + "\n‏ <b>« ════════════════════════ »</b> \n")
-		b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5416081784641168838\">🟢</tg-emoji> <b>%s :</b> %s\n‏ <b>« ════════════════════════ »</b> \n\n", t.statusUptimeLabel, html.EscapeString(uptime)))
-	}
+	b.WriteString(t.statusTitle + "\n" + f.sep + "\n")
+	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5416081784641168838\">🟢</tg-emoji> <b>%s%s</b> %s\n%s\n\n", t.statusUptimeLabel, f.colon, html.EscapeString(uptime), f.sep))
 
 	if m.gateway != nil {
 		gm := m.gateway.Metrics()
 		limit := m.gateway.MaxActiveStreams()
 		limitStr := formatLimitLabel(t, limit)
-		if lang == "en" {
-			b.WriteString("\n" + t.statusStreamHdr + "\n")
-			b.WriteString(fmt.Sprintf("• Viewers: %d active (peak %d, cap %s)\n• Speed: %s | Served: %s\n• Rejected (503): %d | Upstream errors: %d\n",
-				gm.ActiveStreams, gm.PeakStreams, limitStr, formatMbps(gm.BytesPerSec), formatBytes(gm.BytesServed), gm.RejectedLimit, gm.UpstreamErrors))
-		} else {
-			b.WriteString(t.statusStreamHdr + "\n‏ <b>« ════════════════════════ »</b> \n")
-			b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5210956306952758910\">👀</tg-emoji> <b>بیننده‌ها : </b>%d فعال (<b>اوج</b> %d، سقف %s)\n"+
-				"<tg-emoji emoji-id=\"5224607267797606837\">☄️</tg-emoji> <b>سرعت خروجی :</b> %s\n "+
-				"<tg-emoji emoji-id=\"5206607081334906820\">✔️</tg-emoji> <b>ارسال‌شده :</b> %s\n"+
-				"<tg-emoji emoji-id=\"5210952531676504517\">❌</tg-emoji> <b>ردشده</b> (<code>503</code>) <b>: </b>%d \n"+
-				"<tg-emoji emoji-id=\"5420323339723881652\">⚠️</tg-emoji> <b>خطای تلگرام : </b>%d\n‏ <b>« ════════════════════════ »</b> \n\n",
-				gm.ActiveStreams, gm.PeakStreams, limitStr, formatMbps(gm.BytesPerSec), formatBytes(gm.BytesServed), gm.RejectedLimit, gm.UpstreamErrors))
-		}
+		b.WriteString(t.statusStreamHdr + "\n" + f.sep + "\n")
+		b.WriteString(fmt.Sprintf(
+			f.statusViewersFmt+"\n"+
+				"<tg-emoji emoji-id=\"5224607267797606837\">☄️</tg-emoji> <b>%s%s</b> %s\n"+
+				"<tg-emoji emoji-id=\"5206607081334906820\">✔️</tg-emoji> <b>%s%s</b> %s\n"+
+				"<tg-emoji emoji-id=\"5210952531676504517\">❌</tg-emoji> %s%d\n"+
+				"<tg-emoji emoji-id=\"5420323339723881652\">⚠️</tg-emoji> <b>%s%s</b> %d\n%s\n\n",
+			gm.ActiveStreams, gm.PeakStreams, limitStr,
+			f.statusSpeedLbl, f.colon, formatMbps(gm.BytesPerSec),
+			f.statusServedLbl, f.colon, formatBytes(gm.BytesServed),
+			f.statusRejectedLbl, gm.RejectedLimit,
+			f.statusTgErrorsLbl, f.colon, gm.UpstreamErrors, f.sep,
+		))
 	}
 
 	var ms runtime.MemStats
 	runtime.ReadMemStats(&ms)
-	if lang == "en" {
-		b.WriteString("\n" + t.statusProcRAMHdr + "\n")
-		b.WriteString(fmt.Sprintf("• Go Heap: %s (Sys: %s)\n", formatBytes(int64(ms.HeapAlloc)), formatBytes(int64(ms.Sys))))
-		if m.cache != nil {
-			if avail, total, err := m.cache.DiskSpace(); err == nil && total > 0 {
-				b.WriteString(fmt.Sprintf("• Disk Free: %s / %s\n", formatBytes(avail), formatBytes(total)))
-			}
+	b.WriteString(t.statusProcRAMHdr + "\n" + f.sep + "\n")
+	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5334544901428229844\">ℹ️</tg-emoji> <b>Go Heap%s</b> %s (Sys%s %s)\n", f.colon, formatBytes(int64(ms.HeapAlloc)), f.colon, formatBytes(int64(ms.Sys))))
+	if m.cache != nil {
+		if avail, total, err := m.cache.DiskSpace(); err == nil && total > 0 {
+			b.WriteString(fmt.Sprintf(f.statusDiskFreeFmt+"\n", formatBytes(avail), formatBytes(total)))
 		}
-	} else {
-		b.WriteString(t.statusProcRAMHdr + "\n‏ <b>« ════════════════════════ »</b> \n")
-		b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5334544901428229844\">ℹ️</tg-emoji> <b>Go Heap :</b> %s (Sys : %s)\n", formatBytes(int64(ms.HeapAlloc)), formatBytes(int64(ms.Sys))))
-		if m.cache != nil {
-			if avail, total, err := m.cache.DiskSpace(); err == nil && total > 0 {
-				b.WriteString(fmt.Sprintf("\n<tg-emoji emoji-id=\"5467538555158943525\">💭</tg-emoji> <b>فضای آزاد دیسک :</b> %s <b>از</b> %s\n", formatBytes(avail), formatBytes(total)))
-			}
-		}
-		b.WriteString("‏ <b>« ════════════════════════ »</b> \n")
 	}
+	b.WriteString(f.sep + "\n")
 
 	statuses := m.inspector.Statuses()
 	stats := m.inspector.Stats()
@@ -2444,11 +2316,7 @@ func (m *Manager) sendStatus(ctx context.Context, chatID int64, editMsgID int, l
 	for _, st := range stats {
 		statsByID[st.ID] = st
 	}
-	if lang == "en" {
-		b.WriteString("\n" + t.statusBotsHeader + "\n")
-	} else {
-		b.WriteString(t.statusBotsHeader + "\n")
-	}
+	b.WriteString(t.statusBotsHeader + "\n")
 	for _, bs := range statuses {
 		state := t.statusBotOffline
 		botIcon := "<tg-emoji emoji-id=\"5411225014148014586\">🔴</tg-emoji>"
@@ -2461,25 +2329,14 @@ func (m *Manager) sendStatus(ctx context.Context, chatID int64, editMsgID int, l
 			name = "@" + bs.Username
 		}
 		st := statsByID[bs.ID]
-		if lang == "en" {
-			b.WriteString(fmt.Sprintf("• <code>%s</code> — %s | reads: %d (%s) | floods: %d\n",
-				html.EscapeString(name), state, st.Reads, formatBytes(st.ReadBytes), st.Floods))
-		} else {
-			b.WriteString(fmt.Sprintf("%s <code>%s</code> — %s | خواندن : %d (%s) | Flood : %d\n",
-				botIcon, html.EscapeString(name), state, st.Reads, formatBytes(st.ReadBytes), st.Floods))
-		}
+		b.WriteString(fmt.Sprintf(f.statusBotLineFmt+"\n",
+			botIcon, html.EscapeString(name), state, st.Reads, formatBytes(st.ReadBytes), st.Floods))
 	}
-	if lang != "en" {
-		b.WriteString("\n‏ <b>« ════════════════════════ »</b> \n\n")
-	}
+	b.WriteString("\n" + f.sep + "\n\n")
 
-	if lang == "en" {
-		b.WriteString("\n" + t.statusCacheHeader + "\n")
-	} else {
-		b.WriteString(t.statusCacheHeader + "\n‏ <b>« ════════════════════════ »</b> \n")
-	}
+	b.WriteString(t.statusCacheHeader + "\n" + f.sep + "\n")
 	if m.cache == nil {
-		b.WriteString("• " + t.statusCacheOff + "\n")
+		b.WriteString("<tg-emoji emoji-id=\"5334544901428229844\">ℹ️</tg-emoji> " + t.statusCacheOff + "\n" + f.sep + "\n\n")
 	} else {
 		cs := m.cache.Stats()
 		totalLookups := cs.Hits + cs.Misses
@@ -2487,33 +2344,29 @@ func (m *Manager) sendStatus(ctx context.Context, chatID int64, editMsgID int, l
 		if totalLookups > 0 {
 			hitPct = int((cs.Hits * 100) / totalLookups)
 		}
-		if lang == "en" {
-			b.WriteString(fmt.Sprintf("• Disk: %s / %s (%d blocks) %s\n• RAM: %s / %s (%d blocks) | Hit ratio: %d%%\n",
-				formatBytes(cs.DiskUsed), formatBytes(cs.DiskMax), cs.DiskBlocks, renderProgressBar(lang, cs.DiskUsed, cs.DiskMax),
-				formatBytes(cs.RAMUsed), formatCapLabel(t, cs.RAMMax), cs.RAMBlocks, hitPct))
-		} else {
-			b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5467538555158943525\">💭</tg-emoji> <b>دیسک : </b>%s / %s (%d بلوک) %s\n"+
-				"<tg-emoji emoji-id=\"5323442290708985472\">©</tg-emoji> <b>رم :</b> %s / %s (%d بلوک)\n"+
-				"<tg-emoji emoji-id=\"5451882707875276247\">🕯</tg-emoji> <b>نرخ اصابت :</b> %d%%\n‏ <b>« ════════════════════════ »</b> \n\n",
-				formatBytes(cs.DiskUsed), formatBytes(cs.DiskMax), cs.DiskBlocks, renderProgressBar(lang, cs.DiskUsed, cs.DiskMax),
-				formatBytes(cs.RAMUsed), formatCapLabel(t, cs.RAMMax), cs.RAMBlocks, hitPct))
-		}
+		b.WriteString(fmt.Sprintf(
+			f.statusDiskLineFmt+"\n"+
+				f.statusRAMLineFmt+"\n"+
+				"<tg-emoji emoji-id=\"5451882707875276247\">🕯</tg-emoji> <b>%s%s</b> %d%%\n%s\n\n",
+			formatBytes(cs.DiskUsed), formatBytes(cs.DiskMax), cs.DiskBlocks, renderProgressBar(lang, cs.DiskUsed, cs.DiskMax),
+			formatBytes(cs.RAMUsed), formatCapLabel(t, cs.RAMMax), cs.RAMBlocks,
+			f.statusHitRateLbl, f.colon, hitPct, f.sep,
+		))
 	}
 
 	linkStats, err := m.store.LinkStats(ctx, now)
 	if err == nil {
-		if lang == "en" {
-			b.WriteString("\n" + t.statusLinksHeader + "\n")
-			b.WriteString(fmt.Sprintf("• Active: %d | Expired: %d | Revoked: %d | Total: %d",
-				linkStats.Active, linkStats.Expired, linkStats.Revoked, linkStats.Total))
-		} else {
-			b.WriteString(t.statusLinksHeader + "\n ‏ <b>« ════════════════════════ »</b> \n")
-			b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5416081784641168838\">🟢</tg-emoji> <b>فعال :</b> %d\n"+
-				"<tg-emoji emoji-id=\"5411225014148014586\">🔴</tg-emoji> <b>منقضی :</b> %d\n"+
-				"<tg-emoji emoji-id=\"5210952531676504517\">❌</tg-emoji> <b>لغوشده :</b> %d\n"+
-				"<tg-emoji emoji-id=\"5231200819986047254\">📊</tg-emoji> <b>کل :</b> %d",
-				linkStats.Active, linkStats.Expired, linkStats.Revoked, linkStats.Total))
-		}
+		b.WriteString(t.statusLinksHeader + "\n" + f.sep + "\n")
+		b.WriteString(fmt.Sprintf(
+			"<tg-emoji emoji-id=\"5416081784641168838\">🟢</tg-emoji> <b>%s%s</b> %d\n"+
+				"<tg-emoji emoji-id=\"5411225014148014586\">🔴</tg-emoji> <b>%s%s</b> %d\n"+
+				"<tg-emoji emoji-id=\"5210952531676504517\">❌</tg-emoji> <b>%s%s</b> %d\n"+
+				"<tg-emoji emoji-id=\"5231200819986047254\">📊</tg-emoji> <b>%s%s</b> %d",
+			f.statusActiveLbl, f.colon, linkStats.Active,
+			f.statusExpiredLbl, f.colon, linkStats.Expired,
+			f.statusRevokedLbl, f.colon, linkStats.Revoked,
+			f.statusTotalLbl, f.colon, linkStats.Total,
+		))
 	}
 
 	kb := &InlineKeyboardMarkup{
@@ -2541,31 +2394,13 @@ func (m *Manager) editMainMenu(ctx context.Context, chatID int64, msgID int, lan
 
 func (m *Manager) renderMainMenuText(ctx context.Context, lang string) string {
 	t := getTexts(lang)
+	f := getFmt(lang)
 	ch, ok := m.currentChannel(ctx)
 	statuses := m.inspector.Statuses()
 	stats, err := m.store.LinkStats(ctx, m.now().UTC())
 	activeCount := 0
 	if err == nil {
 		activeCount = stats.Active
-	}
-
-	var b strings.Builder
-	if lang == "en" {
-		b.WriteString(t.menuTitle + "\n\n")
-		b.WriteString(fmt.Sprintf("<b>%s:</b> %s\n", t.menuChannelLabel, renderChannelLabel(t, ch, ok)))
-		if m.gateway != nil {
-			gm := m.gateway.Metrics()
-			b.WriteString(fmt.Sprintf("<b>%s:</b> %d (%s)\n", t.menuViewersLabel, gm.ActiveStreams, formatMbps(gm.BytesPerSec)))
-		}
-		b.WriteString(fmt.Sprintf("<b>%s:</b> %d / %d\n", t.menuBotsLabel, m.inspector.ReadyCount(), len(statuses)))
-		if m.cache != nil {
-			cs := m.cache.Stats()
-			b.WriteString(fmt.Sprintf("<b>%s:</b> %s (%s / %s)\n", t.menuCacheLabel, renderProgressBar(lang, cs.DiskUsed, cs.DiskMax), formatBytes(cs.DiskUsed), formatCapLabel(t, cs.DiskMax)))
-		}
-		b.WriteString(fmt.Sprintf("<b>%s:</b> %d\n", t.menuLinksLabel, activeCount))
-		b.WriteString(fmt.Sprintf("<b>%s:</b> <code>%s</code>\n\n", t.menuDomainLabel, html.EscapeString(m.currentBaseURL(ctx))))
-		b.WriteString(t.menuHint)
-		return b.String()
 	}
 
 	viewersVal := "0 (0.0 Mbps)"
@@ -2578,14 +2413,14 @@ func (m *Manager) renderMainMenuText(ctx context.Context, lang string) string {
 		cs := m.cache.Stats()
 		cacheVal = fmt.Sprintf("%s (%s / %s)", renderProgressBar(lang, cs.DiskUsed, cs.DiskMax), formatBytes(cs.DiskUsed), formatCapLabel(t, cs.DiskMax))
 	}
-	sepMenu := "‏<b> 《 ═══════════════════════ 》</b>"
-	b.WriteString(t.menuTitle + "\n\n" + sepMenu + "\n")
-	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5424818078833715060\">📣</tg-emoji> <b>%s :</b> %s\n%s\n", t.menuChannelLabel, renderChannelLabel(t, ch, ok), sepMenu))
-	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5210956306952758910\">👀</tg-emoji> <b>%s :</b> %s\n‏<b> 《 ═══════════════════════</b> <b>》</b>\n", t.menuViewersLabel, viewersVal))
-	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5906719881960628094\">🤖</tg-emoji> <b>%s :</b> %d / %d\n%s\n", t.menuBotsLabel, m.inspector.ReadyCount(), len(statuses), sepMenu))
-	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5334544901428229844\">ℹ️</tg-emoji> <b>%s :</b> %s\n%s\n", t.menuCacheLabel, cacheVal, sepMenu))
-	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5447410659077661506\">🌐</tg-emoji> <b>%s :</b> %d\n%s\n", t.menuLinksLabel, activeCount, sepMenu))
-	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5282843764451195532\">🖥</tg-emoji>  <b>%s :</b> <code>%s</code>\n%s\n\n", t.menuDomainLabel, html.EscapeString(m.currentBaseURL(ctx)), sepMenu))
+	var b strings.Builder
+	b.WriteString(t.menuTitle + "\n\n" + f.menuSep + "\n")
+	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5424818078833715060\">📣</tg-emoji> <b>%s%s</b> %s\n%s\n", t.menuChannelLabel, f.colon, renderChannelLabel(t, ch, ok), f.menuSep))
+	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5210956306952758910\">👀</tg-emoji> <b>%s%s</b> %s\n%s\n", t.menuViewersLabel, f.colon, viewersVal, f.menuViewersSep))
+	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5906719881960628094\">🤖</tg-emoji> <b>%s%s</b> %d / %d\n%s\n", t.menuBotsLabel, f.colon, m.inspector.ReadyCount(), len(statuses), f.menuSep))
+	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5334544901428229844\">ℹ️</tg-emoji> <b>%s%s</b> %s\n%s\n", t.menuCacheLabel, f.colon, cacheVal, f.menuSep))
+	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5447410659077661506\">🌐</tg-emoji> <b>%s%s</b> %d\n%s\n", t.menuLinksLabel, f.colon, activeCount, f.menuSep))
+	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5282843764451195532\">🖥</tg-emoji>  <b>%s%s</b> <code>%s</code>\n%s\n\n", t.menuDomainLabel, f.colon, html.EscapeString(m.currentBaseURL(ctx)), f.menuSep))
 	b.WriteString(t.menuHint)
 	return b.String()
 }
@@ -2659,7 +2494,7 @@ func stripHTML(s string) string {
 			}
 		}
 	}
-	return strings.TrimSpace(b.String())
+	return html.UnescapeString(strings.TrimSpace(b.String()))
 }
 
 func (m *Manager) answerCallback(ctx context.Context, cbID, text string, alert bool) {

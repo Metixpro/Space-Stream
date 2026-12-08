@@ -1225,3 +1225,173 @@ func TestStripHTMLCustomEmoji(t *testing.T) {
 		t.Fatalf("expected IconCustomEmojiID=%q, got %q", emojiTrash, firstBtn.IconCustomEmojiID)
 	}
 }
+
+func assertValidTelegramHTML(t *testing.T, label, s string) {
+	t.Helper()
+	var stack []string
+	i := 0
+	for i < len(s) {
+		if s[i] != '<' {
+			i++
+			continue
+		}
+		end := strings.IndexByte(s[i:], '>')
+		if end < 0 {
+			t.Fatalf("%s: unclosed '<' in %q", label, s)
+		}
+		raw := s[i+1 : i+end]
+		i += end + 1
+		if strings.HasPrefix(raw, "/") {
+			tag := strings.TrimSpace(raw[1:])
+			if len(stack) == 0 || stack[len(stack)-1] != tag {
+				t.Fatalf("%s: unexpected </%s> with stack=%v in:\n%s", label, tag, stack, s)
+			}
+			stack = stack[:len(stack)-1]
+			continue
+		}
+		tag := raw
+		if sp := strings.IndexByte(raw, ' '); sp >= 0 {
+			tag = raw[:sp]
+		}
+		switch tag {
+		case "b", "i", "code", "pre", "a", "tg-emoji":
+		default:
+			t.Fatalf("%s: unsupported Telegram HTML tag <%s> in:\n%s", label, tag, s)
+		}
+		for _, open := range stack {
+			if open == tag {
+				t.Fatalf("%s: nested <%s> inside stack=%v in:\n%s", label, tag, stack, s)
+			}
+		}
+		stack = append(stack, tag)
+	}
+	if len(stack) != 0 {
+		t.Fatalf("%s: unclosed tags %v in:\n%s", label, stack, s)
+	}
+}
+
+func TestEnglishAndPersianAllPanelsHTMLAndRichFormatting(t *testing.T) {
+	dbPath := filepath.Join(t.TempDir(), "space-stream.db")
+	st, err := store.Open(dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	st.SetEncryptionKey(store.DeriveSecretKey("api-hash", "mgr-tok"))
+
+	ctx := context.Background()
+	now := time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)
+	if err := st.SetChannel(ctx, store.ChannelConfig{ID: 777888, Title: "VIP Movies"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.CreateLink(ctx, store.CreateLinkParams{
+		File:       media.File{ChannelID: 777888, MessageID: 55, DocID: 901, Size: 64 << 20, FileName: "Sample.mkv", MIME: "video/x-matroska"},
+		ExpiryType: store.Expiry1H,
+		CreatedBy:  42,
+		Now:        now,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := st.AddRelay(ctx, "Tehran-1", "https://ir1.example.ir", now); err != nil {
+		t.Fatal(err)
+	}
+	ak, _, err := st.CreateAPIKey(ctx, store.CreateAPIKeyParams{Name: "AutoUploader", CreatedBy: 42, Now: now})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	api := &recordedAPI{}
+	cache := &fakeCache{used: 128 << 20, maxBytes: 2 << 30, ramUsed: 16 << 20, ramMax: 128 << 20, count: 128, ramBlocks: 16, hits: 90, ramHits: 60, diskHits: 30, misses: 10, availDisk: 10 << 30, totalDisk: 50 << 30}
+	gw := &fakeGateway{metrics: gateway.MetricsSnapshot{ActiveStreams: 4, PeakStreams: 9, BytesServed: 50 << 20, BytesPerSec: 2_500_000}, readahead: 4}
+	insp := &fakeInspector{
+		statuses: []tgpool.BotStatus{{ID: 1, Username: "stream1_bot", Ready: true}, {ID: 2, Username: "dyn_bot", Ready: false, Dynamic: true}},
+		stats:    []tgpool.BotStats{{ID: 1, Reads: 5, ReadBytes: 5 << 20}},
+	}
+	mgr := NewManager(api, st, insp, Options{
+		AllowedUserIDs:  []int64{42},
+		PublicBaseURL:   "https://origin.example.com/space",
+		DefaultLanguage: "en",
+		Cache:           cache,
+		Gateway:         gw,
+		Now:             func() time.Time { return now },
+		Log:             slog.New(slog.NewTextHandler(io.Discard, nil)),
+	})
+
+	privMsg := func(text string) {
+		mgr.HandleUpdate(ctx, Update{
+			Message: &Message{MessageID: 10, From: &User{ID: 42}, Chat: Chat{ID: 42, Type: "private"}, Text: text},
+		})
+	}
+	privCB := func(data string) {
+		mgr.HandleUpdate(ctx, Update{
+			CallbackQuery: &CallbackQuery{ID: "cb-" + data, From: User{ID: 42}, Message: &Message{MessageID: 20, Chat: Chat{ID: 42, Type: "private"}}, Data: data},
+		})
+	}
+
+	// Unauthorized message must also set ParseMode=HTML for custom emoji rendering.
+	mgr.HandleUpdate(ctx, Update{
+		Message: &Message{MessageID: 1, From: &User{ID: 99999}, Chat: Chat{ID: 99999, Type: "private"}, Text: "/start"},
+	})
+	unauth := api.lastSent()
+	if unauth.ParseMode != "HTML" || !strings.Contains(unauth.Text, "<tg-emoji") {
+		t.Fatalf("unauthorized reply should use HTML custom emoji: %+v", unauth)
+	}
+	assertValidTelegramHTML(t, "en unauthorized", unauth.Text)
+
+	for _, lang := range []string{"en", "fa"} {
+		privCB("lang:" + lang)
+		startSentBefore := len(api.sent)
+		startEditedBefore := len(api.edited)
+
+		for _, cmd := range []string{"/start", "/help", "/links", "/bots", "/cache", "/relays", "/settings", "/status", "/api"} {
+			privMsg(cmd)
+		}
+		for _, cb := range []string{
+			"bots:check", "bots:conc", "bots:delmenu",
+			"cache:diskmenu", "cache:rammenu", "cache:ramenu",
+			"menu:domain", "menu:edge", "menu:limit", "menu:admins",
+			"api:endpoint", "api:list:0",
+			"apikey:view:" + ak.ID, "apikey:reveal:" + ak.ID, "apikey:freeze:" + ak.ID,
+			"apikey:limits:" + ak.ID, "apikey:limwin:" + ak.ID + ":daily", "apikey:askdel:" + ak.ID,
+		} {
+			privCB(cb)
+		}
+
+		for i := startSentBefore; i < len(api.sent); i++ {
+			req := api.sent[i]
+			if req.ParseMode != "HTML" {
+				t.Fatalf("%s sent[%d] missing HTML parse mode: %+v", lang, i, req)
+			}
+			assertValidTelegramHTML(t, lang+" sent", req.Text)
+			if lang == "en" {
+				if strings.Contains(req.Text, "\u200f") {
+					t.Fatalf("English sent[%d] contains RTL mark \\u200f:\n%s", i, req.Text)
+				}
+				if !strings.Contains(req.Text, "<tg-emoji") || (!strings.Contains(req.Text, "« ════════════════════════ »") && !strings.Contains(req.Text, "《 ═══════════════════════ 》")) {
+					t.Fatalf("English sent[%d] missing custom emoji or framed divider:\n%s", i, req.Text)
+				}
+			}
+		}
+		for i := startEditedBefore; i < len(api.edited); i++ {
+			req := api.edited[i]
+			if req.ParseMode != "HTML" {
+				t.Fatalf("%s edited[%d] missing HTML parse mode: %+v", lang, i, req)
+			}
+			assertValidTelegramHTML(t, lang+" edited", req.Text)
+			if lang == "en" {
+				if strings.Contains(req.Text, "\u200f") {
+					t.Fatalf("English edited[%d] contains RTL mark \\u200f:\n%s", i, req.Text)
+				}
+				if !strings.Contains(req.Text, "<tg-emoji") {
+					t.Fatalf("English edited[%d] missing custom emoji:\n%s", i, req.Text)
+				}
+				// Multi-section panels (all except confirmation prompt) must include framed dividers.
+				if !strings.Contains(req.Text, "Permanently delete API key") &&
+					!strings.Contains(req.Text, "« ════════════════════════ »") &&
+					!strings.Contains(req.Text, "《 ═══════════════════════ 》") {
+					t.Fatalf("English edited[%d] missing framed divider:\n%s", i, req.Text)
+				}
+			}
+		}
+	}
+}

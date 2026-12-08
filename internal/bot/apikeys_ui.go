@@ -89,13 +89,9 @@ func (m *Manager) handleAPICallback(ctx context.Context, cb *CallbackQuery, chat
 			return
 		}
 		m.answerCallback(ctx, cb.ID, "", false)
+		f := getFmt(lang)
 		kb := backMenuMarkup(t, "apikey:view:"+keyID)
-		var revText string
-		if lang == "en" {
-			revText = fmt.Sprintf("<code>%s</code>", html.EscapeString(secret))
-		} else {
-			revText = fmt.Sprintf("<tg-emoji emoji-id=\"5296369303661067030\">🔒</tg-emoji> <b>کلید کامل API :</b>\n‏ <b>« ════════════════════════ »</b>\n<code>%s</code>\n‏ <b>« ════════════════════════ »</b>", html.EscapeString(secret))
-		}
+		revText := fmt.Sprintf("<tg-emoji emoji-id=\"5296369303661067030\">🔒</tg-emoji> <b>%s%s</b>\n%s\n<code>%s</code>\n%s", f.apiRevealTitle, f.colon, f.sep, html.EscapeString(secret), f.sep)
 		m.editHTML(ctx, chatID, msgID, revText, kb)
 
 	case strings.HasPrefix(data, "apikey:ban:"):
@@ -225,32 +221,25 @@ func (m *Manager) sendAPIMenu(ctx context.Context, chatID int64, editMsgID int, 
 		m.log.Error("api summary failed", "err", err)
 	}
 
-	var b strings.Builder
-	if lang == "en" {
-		b.WriteString(t.apiTitle + "\n\n")
-		b.WriteString(fmt.Sprintf("<b>%s:</b>\n<code>%s</code>\n\n", t.apiEndpointLabel, html.EscapeString(fullURL)))
-		b.WriteString(fmt.Sprintf("<b>%s:</b> %d total (Active: %d, Frozen: %d, Banned: %d)\n",
-			t.apiKeysCountLabel, sum.TotalKeys, sum.ActiveKeys, sum.FrozenKeys, sum.BannedKeys))
-		b.WriteString(fmt.Sprintf("<b>%s:</b> %d requests (rebs) • %d files • %s\n",
-			t.apiTotalUsageLabel, sum.TotalReqs, sum.TotalFiles, formatBytes(sum.TotalBytes)))
-	} else {
-		b.WriteString(fmt.Sprintf(
-			"<tg-emoji emoji-id=\"5361741454685256344\">🎮</tg-emoji> <b>پنل اتوماسیون و مدیریت API</b>\n"+
-				"‏ <b>« ════════════════════════ »</b>\n"+
-				"<b>اندپوینت فعال API :</b>\n<code>%s</code>\n"+
-				"‏ <b>« ════════════════════════ »</b>\n"+
-				"<tg-emoji emoji-id=\"5451882707875276247\">🕯</tg-emoji> <b>کلیدهای API</b>\n"+
-				"<tg-emoji emoji-id=\"5231200819986047254\">📊</tg-emoji> <b>کل</b> : %d\n"+
-				"<tg-emoji emoji-id=\"5416081784641168838\">🟢</tg-emoji> <b>فعال</b> : %d\n"+
-				"<tg-emoji emoji-id=\"5431895003821513760\">❄️</tg-emoji> <b>فریز</b> : %d\n"+
-				"<tg-emoji emoji-id=\"5260293700088511294\">⛔️</tg-emoji> <b>مسدود</b> : %d\n"+
-				"<tg-emoji emoji-id=\"5231200819986047254\">📊</tg-emoji> <b>مصرف کل :</b> %d درخواست (Rebs) • %d فایل • %s\n"+
-				"‏ <b>« ════════════════════════ »</b>",
-			html.EscapeString(fullURL),
-			sum.TotalKeys, sum.ActiveKeys, sum.FrozenKeys, sum.BannedKeys,
-			sum.TotalReqs, sum.TotalFiles, formatBytes(sum.TotalBytes),
-		))
-	}
+	f := getFmt(lang)
+	usageStr := fmt.Sprintf(f.apiUsageFmt, sum.TotalReqs, sum.TotalFiles, formatBytes(sum.TotalBytes))
+	text := fmt.Sprintf(
+		"%s\n%s\n<b>%s%s</b>\n<code>%s</code>\n%s\n"+
+			"<tg-emoji emoji-id=\"5451882707875276247\">🕯</tg-emoji> <b>%s</b>\n"+
+			"<tg-emoji emoji-id=\"5231200819986047254\">📊</tg-emoji> <b>%s</b>%s %d\n"+
+			"<tg-emoji emoji-id=\"5416081784641168838\">🟢</tg-emoji> <b>%s</b>%s %d\n"+
+			"<tg-emoji emoji-id=\"5431895003821513760\">❄️</tg-emoji> <b>%s</b>%s %d\n"+
+			"<tg-emoji emoji-id=\"5260293700088511294\">⛔️</tg-emoji> <b>%s</b>%s %d\n"+
+			"<tg-emoji emoji-id=\"5231200819986047254\">📊</tg-emoji> <b>%s%s</b> %s\n%s",
+		t.apiTitle, f.sep,
+		t.apiEndpointLabel, f.colon, html.EscapeString(fullURL), f.sep,
+		t.apiKeysCountLabel,
+		f.apiTotalLbl, f.colon, sum.TotalKeys,
+		f.apiActiveLbl, f.colon, sum.ActiveKeys,
+		f.apiFrozenLbl, f.colon, sum.FrozenKeys,
+		f.apiBannedLbl, f.colon, sum.BannedKeys,
+		t.apiTotalUsageLabel, f.colon, usageStr, f.sep,
+	)
 
 	kb := &InlineKeyboardMarkup{
 		InlineKeyboard: [][]InlineKeyboardButton{
@@ -267,28 +256,19 @@ func (m *Manager) sendAPIMenu(ctx context.Context, chatID int64, editMsgID int, 
 			},
 		},
 	}
-	m.deliverHTML(ctx, chatID, editMsgID, strings.TrimSpace(b.String()), kb)
+	m.deliverHTML(ctx, chatID, editMsgID, strings.TrimSpace(text), kb)
 }
 
 func (m *Manager) sendAPIEndpointMenu(ctx context.Context, chatID int64, editMsgID int, lang string) {
 	t := getTexts(lang)
 	baseURL, prefix, fullURL := m.currentAPIEndpoint(ctx)
-	var text string
-	if lang == "en" {
-		text = fmt.Sprintf(
-			"%s\n\n<b>%s:</b>\n<code>%s</code>\n\n<b>%s:</b> <code>%s</code>",
-			t.apiEndpointTitle,
-			t.apiEndpointLabel, html.EscapeString(fullURL),
-			t.apiPrefixLabel, html.EscapeString(prefix),
-		)
-	} else {
-		text = fmt.Sprintf(
-			"%s\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5271604874419647061\">🔗</tg-emoji> <b>%s :</b>\n<code>%s</code>\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5397782960512444700\">📌</tg-emoji> <b>%s :</b> <code>%s</code>\n‏ <b>« ════════════════════════ »</b>",
-			t.apiEndpointTitle,
-			t.apiEndpointLabel, html.EscapeString(fullURL),
-			t.apiPrefixLabel, html.EscapeString(prefix),
-		)
-	}
+	f := getFmt(lang)
+	text := fmt.Sprintf(
+		"%s\n%s\n<tg-emoji emoji-id=\"5271604874419647061\">🔗</tg-emoji> <b>%s%s</b>\n<code>%s</code>\n%s\n<tg-emoji emoji-id=\"5397782960512444700\">📌</tg-emoji> <b>%s%s</b> <code>%s</code>\n%s",
+		t.apiEndpointTitle, f.sep,
+		t.apiEndpointLabel, f.colon, html.EscapeString(fullURL), f.sep,
+		t.apiPrefixLabel, f.colon, html.EscapeString(prefix), f.sep,
+	)
 	row1 := []InlineKeyboardButton{
 		{Text: t.btnAPISetBaseURL, CallbackData: "api:seturl", IconCustomEmojiID: emojiPencil},
 		{Text: t.btnAPISetPrefix, CallbackData: "api:setprefix", IconCustomEmojiID: emojiPin},
@@ -395,12 +375,9 @@ func (m *Manager) sendAPIKeysList(ctx context.Context, chatID int64, editMsgID i
 	start := page * apiKeysPerPage
 	end := min(start+apiKeysPerPage, len(keys))
 
+	f := getFmt(lang)
 	var b strings.Builder
-	if lang == "en" {
-		b.WriteString(fmt.Sprintf("%s (%d)\n\n", t.apiTitle, len(keys)))
-	} else {
-		b.WriteString(fmt.Sprintf("%s (%d)\n‏ <b>« ════════════════════════ »</b>\n", t.apiTitle, len(keys)))
-	}
+	b.WriteString(fmt.Sprintf("%s (%d)\n%s\n", t.apiTitle, len(keys), f.sep))
 	var rows [][]InlineKeyboardButton
 	for i := start; i < end; i++ {
 		k := keys[i]
@@ -410,15 +387,9 @@ func (m *Manager) sendAPIKeysList(ctx context.Context, chatID int64, editMsgID i
 		if len(prefixShort) > 8 {
 			prefixShort = prefixShort[:8]
 		}
-		if lang == "en" {
-			b.WriteString(fmt.Sprintf("<b>%d. %s</b> (<code>%s</code>)\n   • Status: %s\n   • Today: %d reqs, %d files, %s | Total: %d reqs, %s\n\n",
-				i+1, html.EscapeString(k.Name), html.EscapeString(k.KeyPrefix), stLabel,
-				u.Daily.Requests, u.Daily.Files, formatBytes(u.Daily.Bytes), u.Total.Requests, formatBytes(u.Total.Bytes)))
-		} else {
-			b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5222444124698853913\">🔖</tg-emoji> <b>%d. %s</b> (<code>%s</code>)\n   • <b>وضعیت :</b> %s\n   • <b>امروز :</b> %d درخواست، %d فایل، %s | <b>کل :</b> %d درخواست، %s\n‏ <b>« ════════════════════════ »</b>\n",
-				i+1, html.EscapeString(k.Name), html.EscapeString(k.KeyPrefix), stLabel,
-				u.Daily.Requests, u.Daily.Files, formatBytes(u.Daily.Bytes), u.Total.Requests, formatBytes(u.Total.Bytes)))
-		}
+		todayStr := fmt.Sprintf(f.apiRowTodayFmt, u.Daily.Requests, u.Daily.Files, formatBytes(u.Daily.Bytes), u.Total.Requests, formatBytes(u.Total.Bytes))
+		b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5222444124698853913\">🔖</tg-emoji> <b>%d. %s</b> (<code>%s</code>)\n   • <b>%s%s</b> %s\n   • %s\n%s\n",
+			i+1, html.EscapeString(k.Name), html.EscapeString(k.KeyPrefix), f.apiRowStatusLbl, f.colon, stLabel, todayStr, f.sep))
 		btnIcon := emojiGreenDot
 		if k.Banned {
 			btnIcon = emojiNoEntry
@@ -474,44 +445,28 @@ func (m *Manager) sendAPIKeyDetail(ctx context.Context, chatID int64, editMsgID 
 		return usedStr + "/" + limStr
 	}
 
+	f := getFmt(lang)
 	var b strings.Builder
-	if lang == "en" {
-		b.WriteString(fmt.Sprintf("<b>API Key: %s</b>\n", html.EscapeString(k.Name)))
-		b.WriteString(fmt.Sprintf("<code>%s</code> • %s\n\n", html.EscapeString(k.KeyPrefix), stLabel))
-		b.WriteString("<b>Usage & Quotas (Used / Limit):</b>\n")
-		b.WriteString(fmt.Sprintf("• <b>Daily:</b> Rebs %s | Files %s | Space %s\n",
+	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5296369303661067030\">🔒</tg-emoji> <b>%s</b>\n", fmt.Sprintf(f.apiDetailTitleFmt, html.EscapeString(k.Name))))
+	b.WriteString(fmt.Sprintf("<code>%s</code> • %s\n%s\n", html.EscapeString(k.KeyPrefix), stLabel, f.sep))
+	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5231200819986047254\">📊</tg-emoji> <b>%s%s</b>\n", f.apiQuotasHdr, f.colon))
+	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5413879192267805083\">🗓</tg-emoji> <b>%s%s</b> %s\n",
+		f.apiDailyLbl, f.colon, fmt.Sprintf(f.apiQuotaLineFmt,
 			fmtCap(u.Daily.Requests, k.Limits.DailyRequests, false),
 			fmtCap(u.Daily.Files, k.Limits.DailyFiles, false),
-			fmtCap(u.Daily.Bytes, k.Limits.DailyBytes, true)))
-		b.WriteString(fmt.Sprintf("• <b>Weekly:</b> Rebs %s | Files %s | Space %s\n",
+			fmtCap(u.Daily.Bytes, k.Limits.DailyBytes, true))))
+	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5413879192267805083\">🗓</tg-emoji> <b>%s%s</b> %s\n",
+		f.apiWeeklyLbl, f.colon, fmt.Sprintf(f.apiQuotaLineFmt,
 			fmtCap(u.Weekly.Requests, k.Limits.WeeklyRequests, false),
 			fmtCap(u.Weekly.Files, k.Limits.WeeklyFiles, false),
-			fmtCap(u.Weekly.Bytes, k.Limits.WeeklyBytes, true)))
-		b.WriteString(fmt.Sprintf("• <b>Monthly:</b> Rebs %s | Files %s | Space %s\n",
+			fmtCap(u.Weekly.Bytes, k.Limits.WeeklyBytes, true))))
+	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5413879192267805083\">🗓</tg-emoji> <b>%s%s</b> %s\n%s\n",
+		f.apiMonthlyLbl, f.colon, fmt.Sprintf(f.apiQuotaLineFmt,
 			fmtCap(u.Monthly.Requests, k.Limits.MonthlyRequests, false),
 			fmtCap(u.Monthly.Files, k.Limits.MonthlyFiles, false),
-			fmtCap(u.Monthly.Bytes, k.Limits.MonthlyBytes, true)))
-		b.WriteString(fmt.Sprintf("• <b>All-Time:</b> %d rebs | %d files | %s\n",
-			u.Total.Requests, u.Total.Files, formatBytes(u.Total.Bytes)))
-	} else {
-		b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5296369303661067030\">🔒</tg-emoji> <b>کلید API : %s</b>\n", html.EscapeString(k.Name)))
-		b.WriteString(fmt.Sprintf("<code>%s</code> • %s\n‏ <b>« ════════════════════════ »</b>\n", html.EscapeString(k.KeyPrefix), stLabel))
-		b.WriteString("<tg-emoji emoji-id=\"5231200819986047254\">📊</tg-emoji> <b>مصرف و محدودیت‌ها (مصرف‌شده / سقف مجاز) :</b>\n")
-		b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5413879192267805083\">🗓</tg-emoji> <b>روزانه :</b> درخواست %s | فایل %s | فضا %s\n",
-			fmtCap(u.Daily.Requests, k.Limits.DailyRequests, false),
-			fmtCap(u.Daily.Files, k.Limits.DailyFiles, false),
-			fmtCap(u.Daily.Bytes, k.Limits.DailyBytes, true)))
-		b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5413879192267805083\">🗓</tg-emoji> <b>هفتگی :</b> درخواست %s | فایل %s | فضا %s\n",
-			fmtCap(u.Weekly.Requests, k.Limits.WeeklyRequests, false),
-			fmtCap(u.Weekly.Files, k.Limits.WeeklyFiles, false),
-			fmtCap(u.Weekly.Bytes, k.Limits.WeeklyBytes, true)))
-		b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5413879192267805083\">🗓</tg-emoji> <b>ماهانه :</b> درخواست %s | فایل %s | فضا %s\n‏ <b>« ════════════════════════ »</b>\n",
-			fmtCap(u.Monthly.Requests, k.Limits.MonthlyRequests, false),
-			fmtCap(u.Monthly.Files, k.Limits.MonthlyFiles, false),
-			fmtCap(u.Monthly.Bytes, k.Limits.MonthlyBytes, true)))
-		b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5244837092042750681\">📈</tg-emoji> <b>کل مصرف :</b> %d درخواست | %d فایل | %s\n‏ <b>« ════════════════════════ »</b>",
-			u.Total.Requests, u.Total.Files, formatBytes(u.Total.Bytes)))
-	}
+			fmtCap(u.Monthly.Bytes, k.Limits.MonthlyBytes, true)), f.sep))
+	b.WriteString(fmt.Sprintf("<tg-emoji emoji-id=\"5244837092042750681\">📈</tg-emoji> %s\n%s",
+		fmt.Sprintf(f.apiAllTimeFmt, u.Total.Requests, u.Total.Files, formatBytes(u.Total.Bytes)), f.sep))
 
 	banBtn := InlineKeyboardButton{Text: t.btnAPIBan, CallbackData: "apikey:ban:" + k.ID, IconCustomEmojiID: emojiNoEntry}
 	if k.Banned {
@@ -636,24 +591,15 @@ func (m *Manager) sendAPIKeyWindowLimitsMenu(ctx context.Context, chatID int64, 
 		return formatBytes(v)
 	}
 
-	var text string
-	if lang == "en" {
-		text = fmt.Sprintf(
-			"%s\n\n• <b>%s:</b> %s\n• <b>%s:</b> %s\n• <b>%s:</b> %s",
-			fmt.Sprintf(t.apiLimitWinTitle, html.EscapeString(winLabel)),
-			t.btnMetricReqs, fmtNum(reqLim),
-			t.btnMetricFiles, fmtNum(fileLim),
-			t.btnMetricSpace, fmtSpace(bytesLim),
-		)
-	} else {
-		text = fmt.Sprintf(
-			"%s\n‏ <b>« ════════════════════════ »</b>\n<tg-emoji emoji-id=\"5456140674028019486\">⚡️</tg-emoji> <b>%s :</b> %s\n<tg-emoji emoji-id=\"5222444124698853913\">🔖</tg-emoji> <b>%s :</b> %s\n<tg-emoji emoji-id=\"5231200819986047254\">📊</tg-emoji> <b>%s :</b> %s\n‏ <b>« ════════════════════════ »</b>",
-			fmt.Sprintf(t.apiLimitWinTitle, html.EscapeString(winLabel)),
-			t.btnMetricReqs, fmtNum(reqLim),
-			t.btnMetricFiles, fmtNum(fileLim),
-			t.btnMetricSpace, fmtSpace(bytesLim),
-		)
-	}
+	f := getFmt(lang)
+	text := fmt.Sprintf(
+		"%s\n%s\n<tg-emoji emoji-id=\"5456140674028019486\">⚡️</tg-emoji> <b>%s%s</b> %s\n<tg-emoji emoji-id=\"5222444124698853913\">🔖</tg-emoji> <b>%s%s</b> %s\n<tg-emoji emoji-id=\"5231200819986047254\">📊</tg-emoji> <b>%s%s</b> %s\n%s",
+		fmt.Sprintf(t.apiLimitWinTitle, html.EscapeString(winLabel)), f.sep,
+		t.btnMetricReqs, f.colon, fmtNum(reqLim),
+		t.btnMetricFiles, f.colon, fmtNum(fileLim),
+		t.btnMetricSpace, f.colon, fmtSpace(bytesLim),
+		f.sep,
+	)
 	kb := &InlineKeyboardMarkup{
 		InlineKeyboard: [][]InlineKeyboardButton{
 			{{Text: t.btnMetricReqs, CallbackData: fmt.Sprintf("apikey:limask:%s:%s:req", keyID, win), IconCustomEmojiID: emojiBolt}},
